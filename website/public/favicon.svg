@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="48" y1="36" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#31228d"/>
+      <stop offset="52%" stop-color="#5946ce"/>
+      <stop offset="100%" stop-color="#7c5cf5"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="30%" cy="20%" r="68%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rnaRibbon" x1="104" y1="362" x2="414" y2="146" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+    <linearGradient id="tealCluster" x1="128" y1="140" x2="200" y2="212" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+    <linearGradient id="amberCluster" x1="316" y1="144" x2="380" y2="208" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="skyCluster" x1="234" y1="310" x2="310" y2="386" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded app tile -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bgGrad)"/>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#topGlow)"/>
+  <rect x="28" y="28" width="456" height="456" rx="104" stroke="#ffffff" stroke-opacity="0.18" stroke-width="4"/>
+
+  <!-- Subtle outer single-cell droplet boundary -->
+  <circle cx="256" cy="256" r="178" stroke="#ffffff" stroke-opacity="0.16" stroke-width="6" stroke-dasharray="14 14"/>
+
+  <!-- Soft UMAP cluster density halos -->
+  <circle cx="174" cy="186" r="76" fill="#2dd4bf" fill-opacity="0.18"/>
+  <circle cx="344" cy="184" r="68" fill="#fbbf24" fill-opacity="0.16"/>
+  <circle cx="268" cy="346" r="74" fill="#7dd3fc" fill-opacity="0.16"/>
+
+  <!-- RNA strand shadow -->
+  <path d="M 106 356 C 168 356, 182 248, 256 256 C 330 264, 348 168, 412 158"
+        stroke="#1e135c" stroke-opacity="0.34" stroke-width="22" stroke-linecap="round" fill="none"/>
+
+  <!-- Subtle RNA base-pair ticks along the strand -->
+  <g stroke="#ffffff" stroke-opacity="0.72" stroke-width="7" stroke-linecap="round">
+    <line x1="154" y1="308" x2="174" y2="328"/>
+    <line x1="204" y1="264" x2="218" y2="288"/>
+    <line x1="260" y1="224" x2="256" y2="250"/>
+    <line x1="312" y1="212" x2="328" y2="232"/>
+    <line x1="364" y1="164" x2="378" y2="186"/>
+  </g>
+
+  <!-- Flowing single-strand RNA wave ribbon -->
+  <path d="M 106 348 C 168 348, 182 240, 256 248 C 330 256, 348 160, 412 150"
+        stroke="url(#rnaRibbon)" stroke-width="18" stroke-linecap="round" fill="none"/>
+
+  <!-- Cluster 1 (top-left): Teal single-cell constellation -->
+  <g>
+    <circle cx="164" cy="184" r="36" fill="#1b1154" fill-opacity="0.3"/>
+    <circle cx="164" cy="176" r="36" fill="url(#tealCluster)"/>
+    <circle cx="152" cy="164" r="12" fill="#ffffff" fill-opacity="0.5"/>
+    <circle cx="224" cy="144" r="19" fill="#5eead4"/>
+    <circle cx="120" cy="224" r="16" fill="#2dd4bf"/>
+    <circle cx="212" cy="206" r="13" fill="#99f6e4"/>
+  </g>
+
+  <!-- Cluster 2 (top-right): Amber single-cell constellation -->
+  <g>
+    <circle cx="348" cy="182" r="32" fill="#1b1154" fill-opacity="0.3"/>
+    <circle cx="348" cy="174" r="32" fill="url(#amberCluster)"/>
+    <circle cx="337" cy="163" r="10.5" fill="#ffffff" fill-opacity="0.5"/>
+    <circle cx="298" cy="134" r="15" fill="#fef08a"/>
+    <circle cx="390" cy="222" r="17" fill="#fbbf24"/>
+  </g>
+
+  <!-- Cluster 3 (bottom): Ice/white single-cell constellation -->
+  <g>
+    <circle cx="272" cy="354" r="38" fill="#1b1154" fill-opacity="0.3"/>
+    <circle cx="272" cy="346" r="38" fill="url(#skyCluster)"/>
+    <circle cx="260" cy="334" r="13" fill="#5946ce" fill-opacity="0.22"/>
+    <circle cx="208" cy="370" r="19" fill="#e0f2fe"/>
+    <circle cx="334" cy="330" r="20" fill="#bae6fd"/>
+    <circle cx="298" cy="400" r="13" fill="#ffffff"/>
+  </g>
+</svg>

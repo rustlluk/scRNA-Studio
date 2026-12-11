@@ -1,0 +1,38 @@
+---
+title: Troubleshooting, FAQ & Licensing
+description: Common scRNA-seq troubleshooting tips, frequently asked questions, architecture overview, and MIT / third-party license notices.
+---
+
+## One-Page Troubleshooting First-Aid
+
+| Symptom | Likely Cause | What to Try |
+| --- | --- | --- |
+| Gene marked *Unavailable* or `0%` | Case mismatch (`CD3D` vs `Cd3d`), CD alias (`CD62L` vs `SELL`), or absent gene | Use autocomplete or click **Use matching gene symbols** |
+| **Fill population gene rules** is missing | The reply lacks a complete gate, the dataset changed, or a gene is absent, ambiguous or both included and excluded | Load the intended dataset and [request a new draft](/scRNA-Studio/guides/local-ai/#review-an-r-draft-or-gene-gate) with explicit gene names and rules |
+| R reports `could not find function "%>%"` | The script uses a pipe operator from a package that has not been loaded | Review the script and load `library(magrittr)` or `library(dplyr)` before using the pipe, or request a base R version |
+| Mitochondrial % unavailable | Matrix uses Ensembl IDs or lacks `MT-` / `mt-` genes | Inspect **Genes** in Step 1; skip mito cutoff during Integration if absent |
+| `100%` kept or `> 40%` dropped in QC | Default no-op limits (`max_mito = 100`, `min_features = 1`) or overly strict cutoffs | Apply a **Starter preset**, compare Filter A vs. B by sample/donor |
+| Clusters split by donor or plate | Technical batch effect | Color UMAP by metadata (`sample`, `subject_id`, `batch`), then enable multi-batch `IntegrateLayers` in Step 4 or run **Reference Integration** (`CCA` / `RPCA`) |
+| Merged cell types or too many clusters | `resolution` or `dims` mismatch | Inspect **PCA & Elbow Diagnostics** for `dims`; tune `resolution` (`0.2–1.2`) |
+| `Population Gating` says *unresolved* | Rule gene missing from matrix | Fix gene typo/alias, or switch *Missing rule genes* to *Ignore* |
+
+## Frequently Asked Questions
+
+### Does scRNA Studio work without 96/384-well plates?
+**Yes.** Plate coordinates are completely optional. Single-sample and multi-sample droplet datasets (10x Chromium, `.h5`, CSV/TSV, Seurat `.rds`) automatically use the **Sample & Batch Metadata** manager and sample-sheet CSV templates while keeping all QC, filtering, clustering, integration, plotting, and R Code features identical.
+
+### Does any data leave my computer?
+Studio listens on `127.0.0.1` by default. The bundled PBMC 3k demo works offline, and optional **Local AI Help** launches Ollama on loopback with `OLLAMA_NO_CLOUD=1`. In **Local network** mode, anyone who can reach Studio can browse files and run R code without signing in. Check scripts before running them, since R code can read files and use the network.
+
+### Can I reproduce or customize a figure outside the GUI?
+**Yes.** Click **Edit as R** on Dot Plots or any non-dot chart (Histogram, Violin, Box, Scatter, Bar) to generate clean, self-contained **`ggplot2`** code. You can run and modify it inside the built-in **R Code** workspace or download the `.R` script for your manuscript repository.
+
+### What R and Seurat versions are used?
+scRNA Studio is pinned to **`R 4.6.2`**, **`Seurat 6.0.1`**, **`presto 1.1.0`**, and **`Shiny 1.15.0`** via `renv.lock` (`127` locked packages). Keep your input order, seed and parameters with the project. Numerical results can vary across hardware and libraries. See [verification and troubleshooting](/scRNA-Studio/guides/verification/).
+
+## License & Third-Party Notices
+
+- **scRNA Studio license:** **MIT License** — see [`LICENSE`](https://github.com/rustlluk/scRNA-Studio/blob/main/LICENSE) and [`THIRD_PARTY_LICENSES.md`](https://github.com/rustlluk/scRNA-Studio/blob/main/THIRD_PARTY_LICENSES.md).
+- **Bundled PBMC 3k demo dataset (`demo/pbmc3k/`):** 10x Genomics *3k PBMCs from a Healthy Donor* (2016), licensed under **CC BY 4.0** (Creative Commons Attribution 4.0 International).
+- **Bundled runtime & dependencies:** Pinned R `4.6.2` (`GPL-2 | GPL-3`), CRAN/Bioconductor packages recorded in `renv.lock`, and Ollama (`MIT`) for optional local AI help.
+- **Website template:** Built with [Astro](https://astro.build/) & [Starlight](https://starlight.astro.build/) (`MIT`).

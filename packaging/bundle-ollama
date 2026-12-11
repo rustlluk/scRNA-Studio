@@ -1,0 +1,174 @@
+#!/bin/bash
+set -euo pipefail
+
+destination=$1
+cuda_out=${2:-}
+studio_version=${3:-}
+script_dir=$(dirname -- "$(realpath "$0")")
+version=0.40.21
+base="https://github.com/ollama/ollama/releases/download/v$version"
+repo_url="https://github.com/rustlluk/scRNA-Studio"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+archive="$work/ollama-archive"
+
+if [[ -z $studio_version ]]; then
+    for candidate in "$script_dir/../analysis/DESCRIPTION" "/build/DESCRIPTION" "analysis/DESCRIPTION"; do
+        if [[ -f "$candidate" ]]; then
+            studio_version=$(sed -n 's/^Version:[[:space:]]*//p' "$candidate" | tr -d '\r')
+            break
+        fi
+    done
+fi
+
+case "$(uname -s)" in
+    Linux)
+        name=ollama-linux-amd64.tar.zst
+        sha=cd138f8e33433ad7d5c227859e7dc04f6333e69fb1ad1729da5d972602064d7b
+        check=sha256sum
+        ;;
+    Darwin)
+        name=ollama-darwin.tgz
+        sha=f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac
+        check=shasum
+        ;;
+    *) printf 'Unsupported Ollama build platform\n' >&2; exit 1 ;;
+esac
+
+curl --fail --location --silent --show-error --retry 3 "$base/$name" -o "$archive"
+mkdir -p "$destination"
+if [[ $check == sha256sum ]]; then
+    printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
+    # Keep CPU backends, helpers, licenses and Vulkan in the base installer.
+    # Optional CUDA 12/13 backends are split into separate verified archives.
+    tar --zstd --extract --file "$archive" --directory "$destination" \
+        --exclude='lib/ollama/cuda_v12' --exclude='lib/ollama/cuda_v12/*' \
+        --exclude='lib/ollama/cuda_v13' --exclude='lib/ollama/cuda_v13/*' \
+        --wildcards bin/ollama 'lib/ollama/*'
+    test -x "$destination/bin/ollama"
+    test -x "$destination/lib/ollama/llama-server"
+    test -s "$destination/lib/ollama/vulkan/libggml-vulkan.so"
+    test ! -e "$destination/lib/ollama/cuda_v12"
+    test ! -e "$destination/lib/ollama/cuda_v13"
+else
+    printf '%s  %s\n' "$sha" "$archive" | shasum -a 256 -c -
+    tar -xzf "$archive" -C "$destination"
+    test -x "$destination/ollama"
+    test -x "$destination/llama-server"
+fi
+
+curl --fail --location --silent --show-error \
+    "https://raw.githubusercontent.com/ollama/ollama/v$version/LICENSE" -o "$destination/LICENSE"
+
+if [[ $check == sha256sum && -n $cuda_out ]]; then
+    test -n "$studio_version" || { printf 'Missing Studio version for CUDA manifest\n' >&2; exit 1; }
+    mkdir -p "$cuda_out" "$work/notices"
+
+    install -m 644 "$destination/LICENSE" "$work/notices/OLLAMA_LICENSE"
+    if [[ -f "$destination/lib/ollama/LLAMA_CPP_LICENSE" ]]; then
+        install -m 644 "$destination/lib/ollama/LLAMA_CPP_LICENSE" "$work/notices/LLAMA_CPP_LICENSE"
+    fi
+    for candidate in "$script_dir/CUDA_NOTICE.txt" "/build/CUDA_NOTICE.txt" "packaging/CUDA_NOTICE.txt"; do
+        if [[ -f "$candidate" ]]; then
+            install -m 644 "$candidate" "$work/notices/CUDA_NOTICE.txt"
+            break
+        fi
+    done
+    test -s "$work/notices/CUDA_NOTICE.txt"
+    for candidate in "$script_dir/../THIRD_PARTY_LICENSES.md" "/build/THIRD_PARTY_LICENSES.md" "THIRD_PARTY_LICENSES.md"; do
+        if [[ -f "$candidate" ]]; then
+            install -m 644 "$candidate" "$work/notices/THIRD_PARTY_LICENSES.md"
+            break
+        fi
+    done
+
+    release_base="${repo_url}/releases/download/v${studio_version}"
+    declare -A archive_file archive_size archive_unpacked archive_sha
+
+    for cuda in 13 12; do
+        extract="$work/extract_cuda$cuda"
+        pkg="$work/pkg_cuda$cuda"
+        mkdir -p "$extract" "$pkg"
+        tar --zstd --extract --file "$archive" --directory "$extract" \
+            --wildcards "lib/ollama/cuda_v$cuda/*"
+
+        dir="$extract/lib/ollama/cuda_v$cuda"
+        test -s "$dir/libggml-cuda.so"
+        for lib in libcudart libcublas libcublasLt; do
+            test -s "$dir/$lib.so.$cuda"
+        done
+
+        mv "$dir" "$pkg/cuda_v$cuda"
+        cp -a "$work/notices" "$pkg/notices"
+
+        filename="scrna-studio-ollama-${version}-linux-x86_64-cuda${cuda}.tar.gz"
+        out_path="$cuda_out/$filename"
+        tar -C "$pkg" -cf - "cuda_v$cuda" notices | gzip -n -6 > "$out_path"
+        size=$(stat -c %s "$out_path")
+        (( size > 0 && size < 2147483648 )) || { printf 'Invalid archive size for %s: %s\n' "$filename" "$size" >&2; exit 1; }
+        unpacked=$(du -sb "$pkg/cuda_v$cuda" "$pkg/notices" | awk '{s+=$1} END {print s}')
+        digest=$(sha256sum "$out_path" | awk '{print $1}')
+
+        archive_file[$cuda]=$filename
+        archive_size[$cuda]=$size
+        archive_unpacked[$cuda]=$unpacked
+        archive_sha[$cuda]=$digest
+        rm -rf "$extract" "$pkg"
+    done
+
+    cat > "$destination/cuda-manifest.json" <<EOF
+{
+  "schema_version": 1,
+  "studio_version": "${studio_version}",
+  "ollama_version": "${version}",
+  "platform": "linux-x86_64",
+  "release_base_url": "${release_base}",
+  "backends": [
+    {
+      "id": "cuda13",
+      "label": "CUDA 13",
+      "cuda_major": 13,
+      "subdir": "cuda_v13",
+      "filename": "${archive_file[13]}",
+      "url": "${release_base}/${archive_file[13]}",
+      "format": "tar.gz",
+      "size_bytes": ${archive_size[13]},
+      "unpacked_bytes": ${archive_unpacked[13]},
+      "sha256": "${archive_sha[13]}",
+      "min_driver": "580.65.06",
+      "min_compute_cap": "7.5",
+      "legacy_compute_cap_below": null,
+      "min_driver_legacy": null,
+      "required_files": [
+        "libggml-cuda.so",
+        "libcudart.so.13",
+        "libcublas.so.13",
+        "libcublasLt.so.13"
+      ]
+    },
+    {
+      "id": "cuda12",
+      "label": "CUDA 12",
+      "cuda_major": 12,
+      "subdir": "cuda_v12",
+      "filename": "${archive_file[12]}",
+      "url": "${release_base}/${archive_file[12]}",
+      "format": "tar.gz",
+      "size_bytes": ${archive_size[12]},
+      "unpacked_bytes": ${archive_unpacked[12]},
+      "sha256": "${archive_sha[12]}",
+      "min_driver": "550.0",
+      "min_compute_cap": "5.0",
+      "legacy_compute_cap_below": "7.0",
+      "min_driver_legacy": "570.0",
+      "required_files": [
+        "libggml-cuda.so",
+        "libcudart.so.12",
+        "libcublas.so.12",
+        "libcublasLt.so.12"
+      ]
+    }
+  ]
+}
+EOF
+fi

@@ -1,0 +1,143 @@
+---
+import ReleaseDownloads from './ReleaseDownloads.astro';
+import ScreenshotGallery from './ScreenshotGallery.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const installUrl = `${base}getting-started/installation/#desktop-installers`;
+const repoUrl = 'https://github.com/rustlluk/scRNA-Studio';
+---
+
+<section class="studio-section" aria-labelledby="gallery-heading">
+  <div class="studio-section-head">
+    <h2 id="gallery-heading">See the workspace in action</h2>
+    <p>
+      Built for wet-lab researchers who want visual clarity and computational biologists who demand transparent, reproducible Seurat &amp; ggplot2 code.
+    </p>
+  </div>
+  <ScreenshotGallery />
+</section>
+
+<section class="studio-section" aria-labelledby="features-heading">
+  <div class="studio-section-head">
+    <h2 id="features-heading">Everything from raw counts to publication figures</h2>
+    <p>
+      Zero cloud lock-in, zero R installation required for desktop users, and full code parity whenever you want to customize.
+    </p>
+  </div>
+
+  <div class="studio-feature-grid">
+    <article class="studio-card">
+      <div class="studio-card-icon" aria-hidden="true">🧬</div>
+      <h3>Droplet &amp; Plate Ready</h3>
+      <p>
+        Load 10x Chromium folders, multi-sample directories, <code>.h5</code>, CSV/TSV, or Seurat <code>.rds</code>. Automatically adapts between <strong>Sample &amp; Batch Metadata</strong> for droplet datasets and the <strong>Interactive Plate Designer</strong> for 96/384-well plates.
+      </p>
+    </article>
+
+    <article class="studio-card">
+      <div class="studio-card-icon" aria-hidden="true">🎨</div>
+      <h3>Editable Pure-ggplot2 Figures</h3>
+      <p>
+        Customize Dot Plots (per-gene Z-scores, diverging/custom hex palettes, dot borders, gene &amp; group clustering) and Violin/Box/Scatter/Histogram/Bar charts live — then click <strong>Edit as R</strong> for clean, editable <code>ggplot2</code> code.
+      </p>
+    </article>
+
+    <article class="studio-card">
+      <div class="studio-card-icon" aria-hidden="true">🔒</div>
+      <h3>100% Local &amp; Offline AI</h3>
+      <p>
+        Every count matrix stays strictly on your machine. Optional loopback-only Ollama AI help combines an offline scRNA-seq biology, lineage-marker, and HGNC/MGI gene lookup knowledge base with live session inspection.
+      </p>
+    </article>
+
+    <article class="studio-card">
+      <div class="studio-card-icon" aria-hidden="true">🧪</div>
+      <h3>SCTransform, IntegrateLayers &amp; Pseudobulk</h3>
+      <p>
+        Run <code>LogNormalize</code> or <code>SCTransform</code>, align multi-batch layers (<code>CCA</code> / <code>RPCA</code>), project query cells with <code>MapQuery</code> label transfer, and test conditions with replicate-level <strong>Pseudobulk DE</strong> volcano plots on pinned <code>Seurat 6.0.1</code>.
+      </p>
+    </article>
+
+    <article class="studio-card">
+      <div class="studio-card-icon" aria-hidden="true">🔬</div>
+      <h3>Side-by-Side QC &amp; Cell Filtering</h3>
+      <p>
+        Test Filter A vs. Filter B retention tables before committing, then discard unwanted donors, empty wells, or cells expressing contaminating marker panels (Human &amp; Mouse presets included).
+      </p>
+    </article>
+
+    <article class="studio-card">
+      <div class="studio-card-icon" aria-hidden="true">🌐</div>
+      <h3>Workstation LAN Sharing</h3>
+      <p>
+        Run heavy analyses on a lab workstation and connect from your laptop with a built-in <strong>Local only (127.0.0.1) / LAN (0.0.0.0)</strong> toggle or <code>./dev app --lan</code>.
+      </p>
+    </article>
+  </div>
+</section>
+
+<section class="studio-section" aria-labelledby="code-heading">
+  <div class="studio-split-showcase">
+    <div>
+      <span class="studio-hero-badge">Zero Black Box · Pure ggplot2</span>
+      <h2 id="code-heading" style="margin-top: 0;">Point-and-click in the GUI, tweak every layer in R</h2>
+      <p style="color: var(--sl-color-gray-2); line-height: 1.65;">
+        Unlike opaque plotting wrappers, clicking <strong>Edit as R</strong> on any Dot Plot or cell chart generates clean, self-contained <code>ggplot2</code> code using your exact active filters, Z-scores, palettes, and themes — ready to refine in the built-in R console or export to a manuscript script.
+      </p>
+      <p style="margin-top: 1.1rem;">
+        <a href={`${base}examples/custom-plots-r-code/`} style="font-weight: 600;">
+          Explore plot customization &amp; R Code examples →
+        </a>
+      </p>
+    </div>
+
+    <pre class="studio-code-box"><code><span class="cmt"># In R Code, select the demo's Clustered object</span>
+<span class="fn">library</span>(ggplot2)
+cells &lt;- scRNAStudio::<span class="fn">count_sample_from_seurat</span>(obj, <span class="str">"PBMC"</span>)
+result &lt;- scRNAStudio::<span class="fn">bubble_plot_data</span>(
+    cells, <span class="fn">c</span>(<span class="str">"CD3D"</span>, <span class="str">"MS4A1"</span>, <span class="str">"NKG7"</span>, <span class="str">"LYZ"</span>),
+    group_by = <span class="str">"cluster_label"</span>
+)
+
+p &lt;- <span class="fn">ggplot</span>(result$table, <span class="fn">aes</span>(gene, population, fill = mean_expression)) +
+    <span class="fn">geom_point</span>(<span class="fn">aes</span>(size = percent), shape = 21, color = <span class="str">"#1f2937"</span>) +
+    <span class="fn">scale_fill_viridis_c</span>() +
+    <span class="fn">scale_size_area</span>(max_size = 8, limits = <span class="fn">c</span>(0, 100)) +
+    <span class="fn">theme_classic</span>() +
+    <span class="fn">labs</span>(fill = <span class="str">"Mean expression"</span>, size = <span class="str">"Positive cells (%)"</span>)
+p</code></pre>
+  </div>
+</section>
+
+<section class="studio-section" id="downloads" aria-labelledby="download-heading">
+  <div class="studio-section-head">
+    <h2 id="download-heading">Install scRNA Studio</h2>
+    <p>
+      Choose your platform. Each installer includes R, Seurat and the required packages.
+    </p>
+  </div>
+
+  <ReleaseDownloads />
+
+  <p style="text-align: center;">
+    <a href={installUrl}>How to install unsigned builds</a> ·
+    <a href={`${base}guides/verification/#installer-checks`}>Verify your download</a>
+  </p>
+
+  <p style="text-align: center; margin-top: 1.4rem; color: var(--sl-color-gray-2); font-size: 0.94rem;">
+    Prefer containers or native R? Launch with <code>./dev test &amp;&amp; ./dev app</code> — see the
+    <a href={`${base}getting-started/installation/`}>full installation &amp; Docker guide</a>.
+  </p>
+</section>
+
+<footer class="studio-footer-band">
+  <div>
+    <strong>scRNA Studio</strong> · Released under the <strong>MIT License</strong> · Bundled PBMC 3k demo (10x Genomics, CC BY 4.0).
+  </div>
+  <div style="display: flex; gap: 1.15rem; flex-wrap: wrap;">
+    <a href={`${base}getting-started/quick-start/`}>Quick Start</a>
+    <a href={`${base}examples/pbmc3k-droplet/`}>Examples</a>
+    <a href={`${base}guides/analysis-handbook/`}>Handbook</a>
+    <a href={repoUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+  </div>
+</footer>

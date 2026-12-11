@@ -1,0 +1,50 @@
+---
+title: "Example 2: Plate-Based scRNA-seq (96 / 384-Well)"
+description: Annotate SORT-seq, Smart-seq2, or MARS-seq plates visually with the Interactive Plate Designer, Sample Profiles, QC plate maps, and post-QC well filtering.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Plate-based single-cell protocols (**SORT-seq**, **Smart-seq2**, **CEL-Seq2**, **MARS-seq**) pair each cell barcode with a physical well coordinate (`A1`–`H12` or `A1`–`P24`). scRNA Studio includes a purpose-built **Interactive Plate Designer** so wet-lab researchers can map, audit, and filter wells visually.
+
+![Interactive Plate Designer in scRNA Studio](../../../assets/screenshots/plate-designer.png)
+
+## 1. Barcode-to-Well Mapping
+
+In **1. Data & Metadata → Overview & Barcodes**:
+
+1. Load your plate count matrix (or a parent directory containing one folder per plate).
+2. Expand **Rename cells from barcodes**. Your mapping CSV should contain raw barcode sequences (`Sequence` / `barcode`) and well IDs (`wellID`, e.g., `A1`, `P24`).
+3. If the file appears under **Mapping found in this folder**, select it and click **Apply barcode labels**. Otherwise click **Choose another mapping file** and select your CSV. scRNA Studio automatically extracts `well_row` (`A`–`P`) and `well_column` (`1`–`24`), switching the layout indicator to **Plate coordinates**.
+
+## 2. Visual Plate Annotation & Sample Profiles
+
+Open **Plate & Well Assignment** to annotate 96-well, 384-well, or multi-plate layouts:
+
+- **Direct pointer selection:** Click individual wells, **click-and-drag** to brush a region, **Shift+Click** a range, or click **row headers (`A`–`P`)** and **column headers (`1`–`24`)**.
+- **Text range selector:** Type arbitrary selections such as `A1, B4, A1:A12, H13:P20` in either:
+  - **Linear plate order (row-by-row)** — ideal for sequential FACS sorting across rows.
+  - **Rectangular block** — ideal for quadrants or corner controls.
+- **Multi-attribute assignment & Sample Profiles:** Fill `subject_id`, `age`, `sex`, `tissue`, `condition`, and `well_type` (`Sample`, `Empty`, `Negative control`) together, save combinations as color-coded **Sample Profiles ("Paintbrushes")**, and paint additional plates in one click.
+- **Apply coordinates to all plates:** Toggle this when every plate shares identical blank or spike-in control corners.
+- **Undo / Redo & Audit Log:** Every edit is reversible, and downstream screens warn you before clearing stale QC or clustering results if metadata changes.
+
+<Aside type="tip" title="Spot plate edge effects before QC">
+  Switch **Color plate map by** to `QC: Detected genes`, `QC: Raw counts`, or `QC: Mitochondrial %` to spot evaporated border rows or failed sorting quadrants immediately.
+</Aside>
+
+## 3. Plate-Aware Quality Control
+
+In **2. Quality Control**:
+
+- Start from the **Plate / Full-length starter** preset (higher gene detection thresholds suitable for deep full-length libraries).
+- Check **Exclude wells marked Empty / Control / Exclude** to drop annotated control wells cleanly before inspecting biological cell retention.
+- Inspect the **QC Plate Map** tab inside **Compare QC filters** to see exactly which wells pass or fail Filter A vs. Filter B spatially on each plate.
+
+## 4. Post-QC Well & Contaminant Filtering
+
+In **3. Cell & Metadata Filtering**:
+
+- Drop specific contaminated wells, entire failed plates, or control categories (`well_type = Empty`).
+- Discard cells expressing unwanted marker panels (`Any` or `All` on raw `counts` or log-normalized `data`) using built-in Human & Mouse presets (*Y RNAs*, *Hemoglobin/RBCs*, *XIST/TSIX*, *Stress*, *Ribosomal*).
+- Review per-group survival tables, click **Apply cell & metadata filter**, and proceed directly to **4. Clustering & Markers**, **Gene Counts**, or **Population Gating**.

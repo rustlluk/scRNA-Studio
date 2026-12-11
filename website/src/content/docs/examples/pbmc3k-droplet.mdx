@@ -1,0 +1,61 @@
+---
+title: "Example 1: 10x Droplet scRNA-seq (PBMC 3k)"
+description: End-to-end non-plate droplet walkthrough — multi-sample import, Sample & Batch Metadata, side-by-side QC, clustering, markers, and editable dot plots.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Most modern scRNA-seq datasets come from droplet microfluidics (**10x Chromium**, Drop-seq, inDrop, Parse) with no plate coordinates. scRNA Studio automatically detects non-plate datasets and adapts every workflow screen for droplet libraries.
+
+## 1. Loading Single or Multi-Sample 10x Libraries
+
+For the bundled example, click **Try the PBMC 3k demo** on **Home**. You can skip the metadata step and start with QC.
+
+For your own data, open **1. Data & Metadata** and choose **Load data**. Supported inputs include
+
+- A single 10x CellRanger folder (`matrix.mtx`, `barcodes.tsv`, `features.tsv` / `genes.tsv`)
+- A **parent directory containing one subfolder per sample/library** (automatically combines counts and tags each cell with its `sample` folder name)
+- 10x HDF5 (`.h5`), gene-by-cell `.csv`/`.tsv`, or existing `.rds` count matrices and `SeuratObject` files
+
+Once loaded, the summary header reports **Layout: Droplet / cell barcodes**, **Cells**, **Genes**, **Samples**, and **Detected species casing** (`Human (MT-)` vs. `Mouse (mt-)`).
+
+## 2. Bulk Sample & Batch Metadata (Zero Per-Cell Spreadsheets)
+
+When no plate coordinates are detected, **Sample & Cell Metadata** displays a clean per-sample manager instead of a plate grid:
+
+1. Select one or more loaded libraries in the **Sample summary** table (shows cell counts and metadata completeness per library).
+2. Assign experimental covariates together (`subject_id`, `condition`, `tissue`, `batch`) with reusable **Sample Profiles** and full **Undo / Redo**.
+3. Or open **Metadata Table & CSV** and click **Download sample-sheet CSV** to get a compact one-row-per-sample spreadsheet (`sample, subject_id, condition, tissue, batch`), edit it in Excel/LibreOffice, and choose **Attach metadata CSV/TSV** — scRNA Studio joins the sample sheet onto every cell barcode automatically.
+
+## 3. Comparing QC Filters Before Committing
+
+![Quality Control Histograms and Filter A vs Filter B Comparison](../../../assets/screenshots/qc-comparison.png)
+
+Open **2. Quality Control** to inspect `nFeature_RNA`, `nCount_RNA`, and `percent.mt` distributions:
+
+- Start from the **Standard 10x starter** preset (`200–2,500` genes, `≤ 5%` mitochondrial reads for PBMC).
+- Use **Compare QC filters (Filter A vs. Filter B)** to verify that no individual sample or donor is disproportionately lost.
+- Click **Apply QC filters** to commit your profile across downstream screens.
+
+<Aside type="note" title="Tissue-specific mitochondrial thresholds">
+  PBMC datasets typically use `5–10%` max mitochondrial reads, whereas metabolically active solid tissues (liver, kidney, cardiomyocytes, dissociated tumors) often retain healthy cells up to `15–25%` MT.
+</Aside>
+
+## 4. Clustering, UMAP & Marker Annotation
+
+![UMAP Clustering and Marker Discovery](../../../assets/screenshots/umap-markers.png)
+
+In **4. Clustering & Markers**:
+
+1. Choose **`LogNormalize`** (standard) or **`SCTransform`** normalization, and for multi-sample projects optionally expand **Multi-sample batch integration (`IntegrateLayers`)** to align batches with **CCA** or faster **RPCA** anchors after PCA and before clustering and UMAP (`10–20` PCs, `resolution = 0.5`).
+2. Check **PCA & Elbow Diagnostics** to confirm your `dims` choice sits just past the elbow bend.
+3. Open **Marker Genes** and select **Compare each cluster with all remaining cells** and click **Find markers** (`Wilcoxon`, powered by `presto` for near-instant differential expression).
+4. Click any marker row to preview its Violin, UMAP FeaturePlot, or Heatmap immediately.
+5. Open **Annotate Clusters** to assign biological names (`CD4 T cells`, `CD8 T cells`, `B cells`, `NK cells`, `CD14+ Monocytes`, `FCGR3A+ Monocytes`, `Dendritic cells`, `Platelets`).
+6. For multi-donor condition experiments (`Treated` vs. `Control`), open the **Pseudobulk DE** tab to aggregate counts per biological replicate (`AggregateExpression`) and inspect replicate-level volcano plots without single-cell pseudoreplication.
+
+## 5. Multi-Gene Verification with Editable Dot Plots
+
+Switch to **Plots & Dot Plots → Dot plot**, enter canonical markers (`CD3D, IL7R, CCR7, CD8A, MS4A1, NKG7, GNLY, LYZ, S100A8, FCGR3A, FCER1A, PPBP`), and click **Draw dot plot**. Use **Group by** to split the plot by an existing cell metadata column, or leave **All cells** selected for the demo. Click **Edit as R** to inspect the script.
+
+To group dots by your newly assigned cluster labels, follow the [clustered object example](/scRNA-Studio/examples/custom-plots-r-code/#clustered-object).

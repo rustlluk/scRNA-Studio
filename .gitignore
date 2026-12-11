@@ -1,0 +1,32 @@
+# IDE & OS artifacts
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# R / renv artifacts
+*.Rproj.user
+.Rhistory
+.RData
+.Renviron
+*.Rcheck/
+*.tar.gz
+renv/library/
+renv/staging/
+
+# Build outputs
+dist/
+website/node_modules/
+website/dist/
+website/.astro/
+
+# Local design-inspiration / private datasets (never commit or ship)
+example_data/
+example_scripts/
+scrna-studio-project*.rds
+
+# Local agent & stray workspace files
+.agents/
+skills/
+
+tests/browser/node_modules/

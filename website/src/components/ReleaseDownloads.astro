@@ -1,0 +1,174 @@
+---
+const latest = 'https://github.com/rustlluk/scRNA-Studio/releases/latest';
+// Filenames follow the release checks in .github/workflows/installers.yml.
+const installers = [
+  ['windows', 'Windows', '10 / 11 · x64', 'scrna-studio-{version}-windows-x64.exe'],
+  ['macos-arm64', 'macOS 14+', 'Apple Silicon', 'scrna-studio-{version}-macos-arm64.pkg'],
+  ['macos-x86_64', 'macOS 14+', 'Intel', 'scrna-studio-{version}-macos-x86_64.pkg'],
+  ['linux-deb', 'Ubuntu', '22.04 / 24.04 · x86-64', 'scrna-studio_{version}_amd64.deb'],
+  ['linux-appimage', 'Linux', 'Portable · x86-64', 'scRNA-Studio-{version}-x86_64.AppImage'],
+];
+---
+
+<div class="studio-downloads">
+  <p>
+    <strong class="studio-beta-label">Beta</strong>
+    <a href={latest}>Latest release<span data-version></span> on GitHub</a>
+    · <a href={`${latest}/download/SHA256SUMS.txt`} data-file="SHA256SUMS.txt">SHA256SUMS.txt</a>
+  </p>
+  <div class="studio-download-grid">
+    {installers.map(([platformKey, platform, architecture, filename]) => (
+      <a class="studio-dl-card" href={latest} data-file={filename} data-platform={platformKey}>
+        <strong>{platform}</strong>
+        <span class="studio-dl-tag">{architecture}</span>
+        <span class="studio-dl-cta">View release →</span>
+      </a>
+    ))}
+  </div>
+  <p role="status" hidden></p>
+</div>
+
+<script>
+  type PlatformMatch = {
+    directKey?: string;
+    directLabel?: string;
+    highlightKeys: string[];
+    fallbackLabel?: string;
+  };
+
+  async function detectUserPlatform(): Promise<PlatformMatch | null> {
+    const nav = navigator as Navigator & {
+      userAgentData?: {
+        platform?: string;
+        getHighEntropyValues?: (hints: string[]) => Promise<{ platform?: string; architecture?: string }>;
+      };
+    };
+    let platform = (nav.userAgentData?.platform || '').toLowerCase();
+    let arch = '';
+    if (nav.userAgentData?.getHighEntropyValues) {
+      try {
+        const info = await nav.userAgentData.getHighEntropyValues(['platform', 'architecture']);
+        if (info.platform) platform = info.platform.toLowerCase();
+        if (info.architecture) arch = info.architecture.toLowerCase();
+      } catch {
+        // Fall back to userAgent string when high-entropy hints are restricted.
+      }
+    }
+    const ua = navigator.userAgent || '';
+    if (!platform) {
+      if (/windows/i.test(ua)) platform = 'windows';
+      else if (/macintosh|mac os x/i.test(ua) && !/iphone|ipad|ipod/i.test(ua)) platform = 'macos';
+      else if (/linux/i.test(ua) && !/android/i.test(ua)) platform = 'linux';
+    }
+    if (platform.includes('win')) {
+      return {
+        directKey: 'windows',
+        directLabel: 'Download for Windows (.exe)',
+        highlightKeys: ['windows'],
+      };
+    }
+    if (platform.includes('mac')) {
+      if (arch.includes('arm')) {
+        return {
+          directKey: 'macos-arm64',
+          directLabel: 'Download for macOS (Apple Silicon)',
+          highlightKeys: ['macos-arm64'],
+        };
+      }
+      if (arch.includes('x86')) {
+        return {
+          directKey: 'macos-x86_64',
+          directLabel: 'Download for macOS (Intel)',
+          highlightKeys: ['macos-x86_64'],
+        };
+      }
+      return {
+        highlightKeys: ['macos-arm64', 'macos-x86_64'],
+        fallbackLabel: 'Download for macOS',
+      };
+    }
+    if (platform.includes('linux')) {
+      if (/ubuntu/i.test(ua)) {
+        return {
+          directKey: 'linux-deb',
+          directLabel: 'Download for Ubuntu (.deb)',
+          highlightKeys: ['linux-deb', 'linux-appimage'],
+        };
+      }
+      return {
+        directKey: 'linux-appimage',
+        directLabel: 'Download for Linux (.AppImage)',
+        highlightKeys: ['linux-appimage', 'linux-deb'],
+      };
+    }
+    return null;
+  }
+
+  function setHeroButtonLabel(button: HTMLAnchorElement, label: string) {
+    for (const node of button.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
+        node.textContent = label + ' ';
+        return;
+      }
+    }
+    button.prepend(document.createTextNode(label + ' '));
+  }
+
+  // Keep the static GitHub links usable without JavaScript or API access.
+  async function loadRelease() {
+    const response = await fetch('https://api.github.com/repos/rustlluk/scRNA-Studio/releases/latest');
+    function showStatus(message: string) {
+      const status = document.querySelector<HTMLElement>('.studio-downloads [role="status"]')!;
+      status.textContent = message;
+      status.hidden = false;
+      document.querySelector('.studio-downloads [data-file="SHA256SUMS.txt"]')?.removeAttribute('href');
+    }
+    if (response.status === 404) {
+      showStatus('Public downloads will be available when the first release is published.');
+      return;
+    }
+    if (!response.ok) return;
+
+    const release: {
+      tag_name: string;
+      assets: { name: string; browser_download_url: string }[];
+    } = await response.json();
+    const version = release.tag_name.replace(/^v/, '');
+    document.querySelector('.studio-downloads [data-version]')!.textContent = ' ' + release.tag_name;
+    if (!release.assets.length) {
+      showStatus('No desktop installers are attached to this release yet.');
+      return;
+    }
+    const platformUrls = new Map<string, string>();
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('.studio-downloads [data-file]')) {
+      const filename = link.dataset.file!.replace('{version}', version);
+      const asset = release.assets.find(asset => asset.name === filename);
+      if (!asset) continue;
+      link.href = asset.browser_download_url;
+      if (link.dataset.platform) platformUrls.set(link.dataset.platform, asset.browser_download_url);
+      const label = link.querySelector('.studio-dl-cta');
+      if (label) label.textContent = 'Download ' + filename.slice(filename.lastIndexOf('.')) + ' ↓';
+    }
+
+    const match = await detectUserPlatform();
+    if (!match) return;
+    for (const key of match.highlightKeys) {
+      const card = document.querySelector<HTMLAnchorElement>(`.studio-downloads .studio-dl-card[data-platform="${key}"]`);
+      if (card) card.classList.add('is-recommended');
+    }
+    const heroBtn = document.querySelector<HTMLAnchorElement>('.hero .actions a.primary');
+    if (!heroBtn) return;
+    const directUrl = match.directKey ? platformUrls.get(match.directKey) : undefined;
+    if (directUrl && match.directLabel) {
+      heroBtn.href = directUrl;
+      heroBtn.dataset.directDownload = 'true';
+      setHeroButtonLabel(heroBtn, match.directLabel);
+    } else if (match.fallbackLabel) {
+      setHeroButtonLabel(heroBtn, match.fallbackLabel);
+    }
+  }
+
+  loadRelease().catch(() => {
+    // Network failures leave the links pointing to GitHub's latest release.
+  });
+</script>

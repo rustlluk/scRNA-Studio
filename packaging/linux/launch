@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+root=$(dirname -- "$(readlink -f -- "$0")")
+export R_HOME="$root/runtime/lib/R"
+export RHOME="$R_HOME"
+export R_LIBS="$root/library" R_LIBS_USER="$root/library" R_LIBS_SITE="$root/library"
+export PATH="$root/runtime/bin:/usr/bin:/bin"
+if [ -z "${FONTCONFIG_FILE:-}" ] && [ ! -r /etc/fonts/fonts.conf ] && [ -r "$root/app/fonts.conf" ]; then
+    export FONTCONFIG_FILE="$root/app/fonts.conf"
+fi
+unset R_ENVIRON R_ENVIRON_USER R_PROFILE R_PROFILE_USER R_DEFAULT_PACKAGES R_ARCH
+cd "$root/app"
+if [ "${1:-}" = --smoke ]; then
+    shift
+    exec "$root/runtime/bin/Rscript" --vanilla "$@"
+fi
+exec "$root/runtime/bin/Rscript" --vanilla run-app.R --desktop "$@"

@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!LICENSE
+!THIRD_PARTY_LICENSES.md
+!renv.lock
+!analysis/
+!analysis/**
+!app.R
+!run-app.R
+!ui/
+!ui/**
+!www/
+!www/**
+!demo/
+!demo/**
+!packaging/
+!packaging/**

@@ -1,0 +1,30 @@
+Optional NVIDIA CUDA Backend for scRNA Studio Local AI Help
+===========================================================
+
+This archive contains unmodified binary libraries extracted from the pinned
+upstream Ollama v0.40.21 release for use strictly inside scRNA Studio's private
+per-user Local AI Help runtime directory.
+
+1. Ollama & llama.cpp CUDA backend (`libggml-cuda.so` / `ggml-cuda.dll`)
+   Licensed under the MIT License. See OLLAMA_LICENSE and LLAMA_CPP_LICENSE
+   in this notices directory.
+
+2. NVIDIA CUDA Runtime and Math Libraries
+   (`libcudart`, `libcublas`, `libcublasLt`, and for CUDA 13 `libnvrtc`,
+   `libnvrtc-builtins`, `libnvJitLink`, `libnvfatbin`, or their Windows DLL
+   equivalents)
+   Redistributed in unmodified binary form from Ollama v0.40.21 for private,
+   application-specific installation by scRNA Studio, subject to the NVIDIA
+   CUDA Toolkit End User License Agreement (EULA) and CUDA Toolkit Supplement
+   (Attachment A):
+   - CUDA 12.8 EULA: https://docs.nvidia.com/cuda/archive/12.8.1/eula/index.html
+   - CUDA 13.0 EULA: https://docs.nvidia.com/cuda/archive/13.0.2/eula/index.html
+
+   The scRNA Studio MIT License applies only to scRNA Studio's own source code
+   and does not modify NVIDIA's license terms for the bundled NVIDIA binaries.
+   Host NVIDIA graphics drivers are supplied separately by the operating system
+   and are not included in this archive.
+
+3. Corresponding Source & Full Third-Party Notices
+   See THIRD_PARTY_LICENSES.md in this directory and
+   https://github.com/rustlluk/scRNA-Studio

@@ -1,0 +1,24 @@
+name: Development smoke test
+on:
+  workflow_dispatch:
+
+jobs:
+  docker-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: cmp ANALYSIS_GUIDE.md www/analysis-guide.md
+      - run: ./dev test
+      - name: Check offline AI fixtures
+        run: ./dev r tools/eval-local-ai.R --offline-only
+      - name: Exercise Studio in Chromium
+        working-directory: tests/browser
+        run: |
+          npm ci
+          npx playwright-core install --with-deps --only-shell chromium
+          npm test
+      - name: Check documentation and installer instructions in Chromium
+        run: |
+          npm --prefix website ci
+          npm --prefix website run build
+          npm --prefix tests/browser run test:site

@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+
+case "$1" in
+    appimage)
+        useradd --create-home portable
+        install -d -o portable -g portable '/home/portable/Portable apps'
+        image=(/out/*.AppImage)
+        path="/home/portable/Portable apps/$(basename "${image[0]}")"
+        cp "${image[0]}" "$path"
+        command=("$path" --appimage-extract-and-run)
+        user=portable
+        ;;
+    deb)
+        dpkg -i /out/*.deb
+        useradd --create-home studio
+        command=(scrna-studio)
+        user=studio
+        ;;
+    *) exit 2 ;;
+esac
+runuser -u "$user" -- env R_LIBS_USER=/dev/null R_PROFILE_USER=/dev/null \
+    SCRNA_STUDIO_VERIFY_CUDA_DIR=/out \
+    "${command[@]}" --smoke /test/smoke.R

@@ -1,0 +1,51 @@
+---
+title: 5-Minute Quick Start
+description: Launch scRNA Studio, open the offline PBMC 3k demo, and go from raw counts to UMAP clusters and editable ggplot2 figures in five minutes.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+scRNA Studio bundles the classic **10x Genomics PBMC 3k** dataset (`2,700` human peripheral blood mononuclear cells, CC BY 4.0) offline so you can test the entire workflow immediately — no file prep or internet connection needed.
+
+![scRNA Studio Home and Guided Pipeline](../../../assets/screenshots/home-pipeline.png)
+
+## Your First Analysis in 5 Minutes
+
+<Steps>
+
+1. **Open the offline demo**
+
+   On the **Home** screen, click **Try the PBMC 3k demo**. scRNA Studio automatically detects `2,700` cells, Human uppercase gene symbols (`MT-`), and droplet cell barcodes (no plate coordinates).
+
+2. **Compare & apply Quality Control (`2. Quality Control`)**
+
+   Select the **Standard 10x starter** preset (`200–2,500` detected genes, `≤ 5%` mitochondrial reads). To compare two previews, expand **Compare QC filters**, click **Capture Filter A**, adjust a cutoff and click **Capture Filter B**. Restore the preset and click **Apply QC filters**.
+
+3. **Optional post-QC refinement (`3. Cell & Metadata Filtering`)**
+
+   Remove unwanted metadata categories or cells expressing contaminating marker panels (e.g., hemoglobin/RBCs, Y RNAs, ribosomal/stress presets) — or skip directly to clustering.
+
+4. **Cluster, run UMAP & find markers (`4. Clustering & Markers`)**
+
+   Run clustering with `10 PCs` and `resolution = 0.5`. Inspect **PCA & Elbow Diagnostics**, then open **Marker Genes** and select **Compare each cluster with all remaining cells** and click **Find markers** (`Wilcoxon` via fast `presto`).
+
+5. **Annotate clusters & build an editable Dot Plot**
+
+   Open **Annotate Clusters** to label major populations (`CD3D` T cells, `MS4A1` B cells, `NKG7` NK cells, `LYZ` Monocytes), switch to **Plots & Dot Plots**, choose **Dot plot**, enter the genes above, click **Draw dot plot**, and click **Edit as R** to inspect the pure `ggplot2` code.
+
+</Steps>
+
+## Analysis Roadmap
+
+```text
+Core Discovery Pipeline
+  1. Data & Metadata ─▶ 2. Quality Control ─▶ 3. Cell & Metadata Filtering ─▶ 4. Clustering & Markers ─▶ Plots & Export
+                                                          │
+                                                          ├──▶ Quick Exploration (Gene Counts, Population Gating, Dot Plots)
+                                                          └──▶ Add-on: Reference Integration (multi-batch / reference alignment)
+```
+
+<Aside type="tip" title="Droplet and plate protocols are both first-class">
+  - **10x / Droplet datasets:** Jump straight from **1. Data & Metadata** into **Sample & Cell Metadata** to assign donors, conditions, or batches per library (or upload a compact sample-sheet CSV).
+  - **96/384-well plate datasets (SORT-seq, Smart-seq2, MARS-seq):** Apply your barcode-to-well mapping CSV to unlock the **Interactive Plate Designer** with brush selection, linear/rectangular ranges, and reusable Sample Profiles.
+</Aside>

@@ -1,0 +1,108 @@
+---
+title: Installation & Downloads
+description: Install scRNA Studio on Windows, macOS, Ubuntu/Linux, Docker, or native R — with zero R setup required for desktop installers.
+---
+
+import ReleaseDownloads from '../../../components/ReleaseDownloads.astro';
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+
+The desktop installers include R 4.6.2, Seurat 6.0.1, and presto 1.1.0. **No separate R or RStudio installation is needed.** To run from source, follow the [Docker](#docker-development-workspace) or [native R](#native-r-launch) instructions.
+
+## Desktop Installers
+
+<ReleaseDownloads />
+
+The desktop installers include Ollama for optional [Local AI Help](/scRNA-Studio/guides/local-ai/#check-whether-the-model-uses-your-gpu). Windows and Linux bundle CPU and Vulkan support so Studio stays compact and works offline; on machines with a compatible NVIDIA GPU, Studio offers a one-time verified CUDA 13 or CUDA 12 download when you first enable Local AI Help. Apple Silicon Macs use Metal, and Intel Macs use the CPU. You can download a model later from inside Studio.
+
+<Aside type="caution" title="Installing unsigned builds">
+  Select your platform below for Windows SmartScreen or macOS Gatekeeper instructions.
+  Only continue if you trust the source. [Check the SHA-256 hash](/scRNA-Studio/guides/verification/#installer-checks) against `SHA256SUMS.txt` from the same release.
+  Stop if the hash differs or your system reports malware or a damaged file.
+</Aside>
+
+<Tabs>
+  <TabItem label="Windows (x64 .exe)">
+    1. Download the Windows x64 `.exe` above.
+    2. Double-click the installer to install per-user into `%LOCALAPPDATA%\Programs\scRNA Studio` (no administrator privileges needed). During setup, you can also choose whether to create a Desktop icon.
+    3. Launch **scRNA Studio** from the Start Menu or Desktop shortcut. Your default browser opens automatically on `127.0.0.1`.
+
+    <Aside type="note" title="Windows SmartScreen on unsigned installers">
+      If **Windows protected your PC** appears for a verified download, select **More info** → **Run anyway**.
+      If your organization blocks installation, contact your IT team.
+    </Aside>
+  </TabItem>
+
+  <TabItem label="macOS (arm64 / Intel .pkg)">
+    Studio requires macOS 14 Sonoma or newer. The installer workflow runs on macOS 15.
+
+    1. Download the macOS `.pkg` for your Mac’s processor (Apple Silicon or Intel).
+    2. Double-click the `.pkg` and follow the installer prompts. Launch **scRNA Studio** from **Applications**.
+
+    <Aside type="note" title="macOS Gatekeeper on unsigned installers">
+      If macOS cannot verify the developer, dismiss the prompt. After trying to open the verified installer,
+      go to **System Settings → Privacy & Security**, scroll to **Security**, choose **Open Anyway** for
+      that installer and confirm **Open**. See [Apple’s instructions](https://support.apple.com/en-us/102445).
+    </Aside>
+  </TabItem>
+
+  <TabItem label="Ubuntu (.deb) & Linux AppImage">
+    Both packages target Ubuntu 22.04 and 24.04 on x86-64. The AppImage uses the host's glibc and requires version 2.35 or newer.
+
+    Run these commands in the download folder, replacing `VERSION` with the version in the filename.
+
+    **Ubuntu 22.04 or 24.04 x86-64 (`.deb`)**
+    ```bash
+    sudo apt install ./scrna-studio_VERSION_amd64.deb
+    ```
+
+    **Portable Linux (`.AppImage`):**
+    ```bash
+    chmod +x ./scRNA-Studio-VERSION-x86_64.AppImage
+    ./scRNA-Studio-VERSION-x86_64.AppImage
+
+    # If FUSE is unavailable (e.g., restricted workstations or containers):
+    ./scRNA-Studio-VERSION-x86_64.AppImage --appimage-extract-and-run
+    ```
+  </TabItem>
+</Tabs>
+
+## Docker Development Workspace
+
+Docker gives you an isolated, reproducible `R 4.6.2` environment with all 127 packages locked in `renv.lock`:
+
+```bash
+git clone https://github.com/rustlluk/scRNA-Studio.git
+cd scRNA-Studio
+
+./dev test             # Run offline smoke test suite
+./dev app              # Launch scRNA Studio at http://127.0.0.1:3838
+./dev app 4040         # Use a custom local port
+./dev app --lan        # Share across your local lab network (0.0.0.0:3838)
+```
+
+The Docker image includes Ollama. In **Guide & Reference → Local AI Help**, select **Enable local AI help**.
+Studio uses models from `~/.ollama/models` or the host directory set in `OLLAMA_MODELS`.
+If the list is empty, download a model in the app while online. It stays available after Docker restarts.
+
+## Native R Launch
+
+If you already restored `renv.lock` and installed the local `analysis/` package (`R CMD INSTALL analysis`):
+
+```bash
+Rscript --vanilla run-app.R --local         # Local only (127.0.0.1:3838)
+Rscript --vanilla run-app.R --desktop --local # Auto-open browser + enable Quit button
+Rscript --vanilla run-app.R --lan --port 4040
+```
+
+## Workstation LAN Mode
+
+Want to run heavy clustering or integration jobs on a lab workstation and control the UI from your laptop?
+
+- **Desktop / Native R:** Click **Local only** in the top project bar, switch to **Local network (`0.0.0.0`)**, pick a port, and copy the detected `http://<LAN-IP>:<port>` URL.
+- **Docker:** Start with `./dev app --lan`.
+
+<Aside type="caution" title="Save before switching network mode">
+  **LAN mode has no sign-in.** Anyone who can reach Studio can browse files and run R code with the app’s permissions. Restrict access to trusted devices and never expose the port to the internet.
+
+  Clicking **Apply & restart server** in the GUI restarts the Shiny process and clears unsaved in-memory analyses. Click **Save project** (`.rds`) first, and switch back to **Local only (`127.0.0.1`)** when finished.
+</Aside>

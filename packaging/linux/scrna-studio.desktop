@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=scRNA Studio
+Comment=Explore single-cell counts with Seurat
+Exec=scrna-studio
+Icon=scrna-studio
+Terminal=false
+Categories=Science;Biology;

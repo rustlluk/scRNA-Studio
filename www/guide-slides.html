@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<title>scRNA Studio — Onboarding Presentation &amp; Researcher Handout</title>
+<style>
+:root {
+    --bg: #f6f7fb;
+    --panel: #ffffff;
+    --soft: #f2f4fa;
+    --tint: rgba(89, 70, 206, 0.08);
+    --ink: #20233b;
+    --muted: #585f7a;
+    --line: #dce1ef;
+    --accent: #5946ce;
+    --accent-2: #1f8a70;
+    --warn: #b45309;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --shadow: 0 14px 36px rgba(32, 35, 59, 0.08);
+}
+[data-theme="dark"] {
+    --bg: #121524;
+    --panel: #1a1f35;
+    --soft: #222843;
+    --tint: rgba(139, 124, 246, 0.14);
+    --ink: #eef1fa;
+    --muted: #aeb6d4;
+    --line: #2e3656;
+    --accent: #9587ff;
+    --accent-2: #4dd4ac;
+    --warn: #f59e0b;
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+* { box-sizing: border-box; }
+html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+}
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .85rem;
+    padding: .65rem 1.15rem;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 750;
+    font-size: .95rem;
+    letter-spacing: -.01em;
+    margin-right: auto;
+}
+.brand-dot {
+    width: .7rem;
+    height: .7rem;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+}
+.nav-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+}
+button, .btn-link, select {
+    font: inherit;
+    font-size: .84rem;
+    padding: .36rem .68rem;
+    border-radius: .48rem;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+}
+button:hover, .btn-link:hover, select:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+button.primary, .btn-link.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+button.primary:hover, .btn-link.primary:hover {
+    filter: brightness(1.06);
+    color: #fff;
+}
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+.counter {
+    font-size: .82rem;
+    color: var(--muted);
+    min-width: 4.5rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.progress-track {
+    height: 3px;
+    width: 100%;
+    background: var(--line);
+}
+.progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 6.25%;
+    transition: width .2s ease;
+}
+
+/* Deck stage */
+.stage {
+    max-width: 1060px;
+    margin: 1.5rem auto 2.5rem;
+    padding: 0 1.15rem;
+}
+.slide {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: 2rem 2.25rem;
+    box-shadow: var(--shadow);
+    min-height: 540px;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.slide.is-active {
+    display: flex;
+}
+.slide-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: 1.1rem;
+    padding-bottom: .75rem;
+    border-bottom: 1px solid var(--line);
+}
+.slide-kicker {
+    font-size: .76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--accent);
+}
+.slide-num {
+    font-size: .78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+h1, h2 {
+    margin: .2rem 0 .4rem;
+    line-height: 1.2;
+    letter-spacing: -.015em;
+}
+.slide h2 { font-size: 1.65rem; }
+.slide h3 { font-size: 1.02rem; margin: .25rem 0 .45rem; }
+.lead { color: var(--muted); font-size: 1.02rem; margin: 0 0 1rem; }
+.slide-body { flex: 1; }
+.slide-foot {
+    margin-top: 1.4rem;
+    padding-top: .7rem;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .5rem;
+    font-size: .78rem;
+    color: var(--muted);
+}
+.grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin: .6rem 0;
+}
+.grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: .85rem;
+    margin: .6rem 0;
+}
+.card {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    padding: .95rem 1.05rem;
+}
+.card.accent {
+    background: var(--tint);
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+}
+.pill {
+    display: inline-block;
+    font-size: .74rem;
+    font-weight: 700;
+    padding: .15rem .5rem;
+    border-radius: 999px;
+    background: var(--tint);
+    color: var(--accent);
+    margin-bottom: .35rem;
+}
+ul, ol {
+    margin: .35rem 0 .7rem;
+    padding-left: 1.25rem;
+}
+li { margin-bottom: .35rem; }
+code {
+    font-family: var(--mono);
+    font-size: .86em;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: .3rem;
+    padding: .06rem .32rem;
+}
+.callout {
+    margin-top: .85rem;
+    padding: .8rem 1rem;
+    border-left: 4px solid var(--accent);
+    background: var(--tint);
+    border-radius: 0 .6rem .6rem 0;
+    font-size: .92rem;
+}
+.callout.warn {
+    border-left-color: var(--warn);
+}
+.flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem;
+    margin: .8rem 0;
+}
+.flow-step {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    padding: .6rem .85rem;
+    min-width: 140px;
+    flex: 1 1 140px;
+}
+.flow-step strong { display: block; font-size: .88rem; }
+.flow-step span { font-size: .77rem; color: var(--muted); }
+.flow-arrow { font-weight: 700; color: var(--accent); }
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .87rem;
+    margin: .5rem 0;
+}
+th, td {
+    text-align: left;
+    padding: .5rem .65rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+}
+th {
+    background: var(--soft);
+    font-weight: 700;
+}
+
+/* Grid Overview */
+.overview-grid {
+    display: none;
+    max-width: 1120px;
+    margin: 1.25rem auto;
+    padding: 0 1.15rem;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: .85rem;
+}
+.overview-grid.is-open { display: grid; }
+.overview-card {
+    text-align: left;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: .9rem 1rem;
+    border-radius: .75rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+}
+.overview-card.is-current {
+    border-color: var(--accent);
+    background: var(--tint);
+}
+.overview-card strong { font-size: .9rem; margin-top: .2rem; }
+.overview-card small { color: var(--muted); font-size: .76rem; }
+
+/* Handout mode */
+.handout-toc {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.25rem;
+}
+body.is-handout .handout-toc { display: block; }
+body.is-handout .slide {
+    display: flex;
+    min-height: auto;
+    margin-bottom: 1.25rem;
+    box-shadow: none;
+}
+body.is-handout .deck-only { display: none !important; }
+body.is-handout .overview-grid { display: none !important; }
+
+.handout-toc ol {
+    columns: 2;
+    column-gap: 2rem;
+    font-size: .9rem;
+}
+.handout-toc a {
+    color: var(--accent);
+    text-decoration: none;
+}
+.handout-toc a:hover { text-decoration: underline; }
+
+@media (max-width: 720px) {
+    .slide { padding: 1.25rem 1.15rem; min-height: auto; }
+    .handout-toc ol { columns: 1; }
+}
+
+@media print {
+    :root, [data-theme="dark"] {
+        --bg: #ffffff;
+        --panel: #ffffff;
+        --soft: #f5f6fa;
+        --tint: #f3f1fd;
+        --ink: #111827;
+        --muted: #4b5563;
+        --line: #d1d5db;
+        --accent: #4338ca;
+    }
+    body { background: #fff; color: #111827; }
+    .topbar, .progress-track, .overview-grid { display: none !important; }
+    .stage { max-width: 100%; margin: 0; padding: 0; }
+    .handout-toc { display: block; border: 1px solid #d1d5db; page-break-after: always; }
+    .slide {
+        display: flex !important;
+        min-height: auto;
+        box-shadow: none;
+        border: 1px solid #d1d5db;
+        margin: 0 0 1rem;
+        padding: 1.25rem 1.4rem;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>scRNA Studio · Researcher Guide</span>
+    </div>
+    <nav class="nav-controls" aria-label="Presentation controls">
+        <button type="button" id="btn-prev" class="deck-only" title="Previous slide (Left arrow)">← Prev</button>
+        <span id="slide-counter" class="counter deck-only">1 / 16</span>
+        <button type="button" id="btn-next" class="deck-only primary" title="Next slide (Right arrow or Space)">Next →</button>
+        <select id="slide-select" class="deck-only" aria-label="Jump to slide"></select>
+        <button type="button" id="btn-overview" class="deck-only" title="Slide overview (G)">Overview</button>
+        <button type="button" id="btn-mode" title="Switch between slide deck and printable handout (H)">Handout View</button>
+        <button type="button" id="btn-print" title="Print or save as PDF">Print / PDF</button>
+        <a href="analysis-guide.md" download="scRNA-Studio-Analysis-Guide.md" class="btn-link" title="Download Markdown source">Download .md</a>
+        <button type="button" id="btn-theme" title="Toggle light/dark appearance">Theme</button>
+    </nav>
+</header>
+<div class="progress-track deck-only"><div id="progress-fill" class="progress-fill"></div></div>
+
+<section id="overview-grid" class="overview-grid" aria-label="All slides"></section>
+
+<main class="stage">
+    <section class="handout-toc" aria-label="Handout contents">
+        <h1>scRNA Studio — Researcher Onboarding &amp; Step-by-Step Analysis Guide</h1>
+        <p class="lead">A practical, non-coding guide to analyzing single-cell and plate-based RNA-seq data locally with <strong>scRNA Studio</strong>.</p>
+        <ol id="toc-list"></ol>
+    </section>
+
+    <!-- Slide 1 -->
+    <article class="slide is-active" data-title="Welcome to scRNA Studio" data-part="Part I · Orientation &amp; Strategy">
+        <div class="slide-head">
+            <span class="slide-kicker">Part I · Orientation &amp; Strategy</span>
+            <span class="slide-num">Slide 1 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Welcome to scRNA Studio</h2>
+            <p class="lead">Local, private, point-and-click single-cell RNA-seq analysis powered by standard <code>Seurat</code>.</p>
+            <div class="grid-2">
+                <div class="card">
+                    <span class="pill">Who it is for</span>
+                    <h3>Wet-Lab &amp; Translational Researchers</h3>
+                    <p>Run trustworthy QC, well filtering, UMAP clustering, marker discovery, and publication-ready plots without writing R code.</p>
+                </div>
+                <div class="card">
+                    <span class="pill">Reproducible Code</span>
+                    <h3>Computational Collaborators</h3>
+                    <p>Inspect data visually and click <strong>Edit as R</strong> on any screen to review, extend, and replay the exact documented R script.</p>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="card accent">
+                    <h3>100% Local &amp; Private</h3>
+                    <p>All counts, metadata, and optional <strong>Local AI Help</strong> (Ollama) run locally with zero cloud uploads.</p>
+                </div>
+                <div class="card">
+                    <h3>Workstation to Laptop (LAN)</h3>
+                    <p>Enable LAN only on a trusted network. Anyone who can reach Studio can browse files and run R code without signing in.</p>
+                </div>
+            </div>
+        </div>
+        <div class="slide-foot"><span>Tip: Press ← / → or Space to navigate slides · Press H for Printable Handout</span><span>scRNA Studio</span></div>
+    </article>
+
+    <!-- Slide 2 -->
+    <article class="slide" data-title="The Analysis Roadmap: What to Do First" data-part="Part I · Orientation &amp; Strategy">
+        <div class="slide-head">
+            <span class="slide-kicker">Part I · Orientation &amp; Strategy</span>
+            <span class="slide-num">Slide 2 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>The Analysis Roadmap: What to Do First</h2>
+            <p class="lead">Follow the numbered <strong>Core Pipeline</strong> left-to-right, or branch anytime after Step 1/2 for targeted marker questions.</p>
+            <div class="flow" aria-label="Core pipeline">
+                <div class="flow-step"><strong>1. Load &amp; Assign</strong><span>Counts, barcodes &amp; plate/sample metadata</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>2. Quality Control</strong><span>Genes, counts &amp; mito % cutoffs</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>3. Well &amp; Cell Filter</strong><span>Drop wells, metadata groups or genes</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>4. Cluster &amp; Label</strong><span>PCA, UMAP, markers &amp; cell types</span></div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step"><strong>Plots &amp; Export</strong><span>SVG/PDF figures &amp; R script</span></div>
+            </div>
+            <div class="grid-3">
+                <div class="card">
+                    <span class="pill">Unsupervised Discovery</span>
+                    <h3>Steps 1 → 2 → 3 → 4 → Plots</h3>
+                    <p>Discover clusters de novo, inspect Elbow diagnostics, score cell cycle if needed, and annotate cell types.</p>
+                </div>
+                <div class="card">
+                    <span class="pill">Hypothesis Branch</span>
+                    <h3>Gene Counts &amp; Gating</h3>
+                    <p>Jump anytime after Step 1/2/3 to answer <em>"What % of cells per donor are CD3D+ CD4+ CD8A-?"</em></p>
+                </div>
+                <div class="card">
+                    <span class="pill">Multi-Batch Branch</span>
+                    <h3>Add-on: Reference Integration</h3>
+                    <p>Align multiple donors, plates, protocols, or a reference dataset using CCA anchors.</p>
+                </div>
+            </div>
+        </div>
+        <div class="slide-foot"><span>Home also shows a live 5-step status bar tracking Done / Ready / Needs update</span><span>scRNA Studio</span></div>
+    </article>
+
+    <!-- Slide 3 -->
+    <article class="slide" data-title="Pre-Flight File Checklist" data-part="Part I · Orientation &amp; Strategy">
+        <div class="slide-head">
+            <span class="slide-kicker">Part I · Orientation &amp; Strategy</span>
+            <span class="slide-num">Slide 3 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Pre-Flight File Checklist</h2>
+            <p class="lead">Gather your raw count data and optional plate/sample sheets before opening a project.</p>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>1. Count Matrix (any one format)</h3>
+                    <ul>
+                        <li>10x CellRanger folder (<code>matrix.mtx</code>, <code>barcodes.tsv</code>, <code>features.tsv</code> / <code>genes.tsv</code>)</li>
+                        <li>Parent folder containing one subfolder per sample or plate</li>
+                        <li>10x <code>.h5</code> matrix, <code>.csv</code> / <code>.tsv</code> table, or <code>.rds</code> matrix / <code>SeuratObject</code></li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>2. Barcode &amp; Sample Metadata (optional)</h3>
+                    <ul>
+                        <li><strong>Plate barcode CSV</strong> (e.g., <code>Sequence</code> + <code>wellID</code> like <code>A1</code>..<code>P24</code>) for SORT-seq / Smart-seq2.</li>
+                        <li><strong>Recommended metadata columns:</strong> <code>subject_id</code>, <code>age</code>, <code>sex</code>, <code>tissue</code>, <code>condition</code>, <code>well_type</code> (<code>Sample</code>, <code>Empty</code>, <code>Control</code>), <code>qc_exclude</code>.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="callout">
+                <strong>Quick practice tip:</strong> Click <strong>Try the PBMC 3k demo</strong> on Home to test the entire pipeline with a built-in 2,700-cell 10x dataset in 5 minutes.
+            </div>
+        </div>
+        <div class="slide-foot"><span>All custom metadata column names are supported alongside suggested field chips</span><span>scRNA Studio</span></div>
+    </article>
+
+    <!-- Slide 4 -->
+    <article class="slide" data-title="Step 1A — Load Your Count Matrix" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 4 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Step 1A — Load Your Count Matrix</h2>
+            <p class="lead">Open <strong>1. Data &amp; Well Assignment</strong> and inspect <strong>Overview &amp; Barcodes</strong> immediately after loading.</p>
+            <ol>
+                <li>Click <strong>Load data</strong> to import raw counts, or <strong>Resume a project</strong> to reopen a saved <code>.rds</code> checkpoint.</li>
+                <li>Check the top summary strip: <strong>Cells</strong>, <strong>Genes</strong>, <strong>Samples</strong>, and <strong>Detected species casing</strong> (<code>Human (MT-)</code> vs. <code>Mouse (mt-)</code>).</li>
+                <li><strong>Plate protocols only:</strong> If cell IDs are raw nucleotide barcodes (<code>AAAC...</code>), apply your barcode-to-well mapping CSV first.</li>
+            </ol>
+            <div class="card accent">
+                <h3>What barcode-to-well renaming unlocks</h3>
+                <p>Well IDs such as <code>A1</code>–<code>P24</code> automatically generate <code>well_row</code> and <code>well_column</code> coordinates, enabling the interactive 96/384-well Plate Designer.</p>
+            </div>
+        </div>
+        <div class="slide-foot"><span>Tip: Multi-plate parent folders keep sample prefixes automatically</span><span>Step 1 · Data &amp; Well Assignment</span></div>
+    </article>
+
+    <!-- Slide 5 -->
+    <article class="slide" data-title="Step 1B — Assign Wells, Samples &amp; Metadata" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 5 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Step 1B — Assign Wells, Samples &amp; Metadata</h2>
+            <p class="lead">Annotating samples <strong>before QC</strong> reveals donor drop-outs, plate edge effects, and empty/control wells immediately.</p>
+            <div class="grid-3">
+                <div class="card">
+                    <span class="pill">Method 1</span>
+                    <h3>Interactive Plate</h3>
+                    <p>Click wells, <strong>drag</strong> to brush, <strong>Shift+Click</strong> ranges, or click row (<code>A–P</code>) and column (<code>1–24</code>) headers.</p>
+                </div>
+                <div class="card">
+                    <span class="pill">Method 2</span>
+                    <h3>Range Text Input</h3>
+                    <p>Enter <code>A1, B4, A1:A12, H13:P20</code>. Toggle <strong>Linear plate order</strong> (row-by-row) or <strong>Rectangular block</strong>.</p>
+                </div>
+                <div class="card">
+                    <span class="pill">Method 3</span>
+                    <h3>CSV Round-Trip</h3>
+                    <p>Click <strong>Download plate template CSV</strong>, edit in Excel/Calc, and re-upload via <strong>Metadata Table &amp; CSV → Attach metadata CSV/TSV</strong>.</p>
+                </div>
+            </div>
+            <ul>
+                <li><strong>Multi-field assignment:</strong> Fill <code>subject_id</code>, <code>age</code>, <code>sex</code>, <code>tissue</code>, <code>condition</code>, and <code>well_type</code> together—empty inputs leave existing values intact.</li>
+                <li><strong>Sample Profiles ("Paintbrushes"):</strong> Save recurring attribute combinations to paint multiple plates in one click.</li>
+                <li><strong>Visual QA:</strong> Switch <strong>Color plate by</strong> (<code>subject_id</code>, <code>Assignment completeness</code>, or <code>QC: Detected genes</code>) and flag <code>Empty</code> / <code>Control</code> wells cleanly.</li>
+            </ul>
+        </div>
+        <div class="slide-foot"><span>Includes Undo last assignment and downstream reset confirmation protection</span><span>Step 1 · Well &amp; Sample Assignment</span></div>
+    </article>
+
+    <!-- Slide 6 -->
+    <article class="slide" data-title="Step 2 — Quality Control" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 6 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Step 2 — Quality Control</h2>
+            <p class="lead">Remove empty droplets/wells, lysed/dying cells, and likely doublets without discarding real biology.</p>
+            <div class="grid-3">
+                <div class="card">
+                    <h3>Detected Genes (<code>nFeature_RNA</code>)</h3>
+                    <p>Low tail = empty wells or failed capture. Extreme high tail (99th+ pct) = likely doublets or multi-cell wells.</p>
+                </div>
+                <div class="card">
+                    <h3>Total Counts (<code>nCount_RNA</code>)</h3>
+                    <p>Total UMI/read depth per cell. Histograms use readable linear ticks (<code>200</code>, <code>1k</code>, <code>10k</code>) over log axes.</p>
+                </div>
+                <div class="card">
+                    <h3>Mitochondrial % (<code>percent.mt</code>)</h3>
+                    <p>High tail = damaged cells losing cytoplasmic RNA. Typical baselines: <code>5%</code> PBMCs, <code>5–10%</code> tissues, <code>15–20%</code> metabolic.</p>
+                </div>
+            </div>
+            <div class="callout">
+                <strong>Recommended QC workflow:</strong> Pick a <strong>Starter preset</strong> (<em>Standard 10x</em>, <em>Plate / Full-length</em>, or <em>Data-driven 5th–95th / MAD</em>) → enable <strong>Exclude Empty / Control / Exclude</strong> → check retention per sample in <strong>Compare QC filters (A vs B)</strong> → click <strong>Apply QC filters</strong>.
+            </div>
+        </div>
+        <div class="slide-foot"><span>Watch the retention banner: avoid leaving no-op defaults or dropping &gt;40% silently</span><span>Step 2 · Quality Control</span></div>
+    </article>
+
+    <!-- Slide 7 -->
+    <article class="slide" data-title="Step 3 — Post-QC Well &amp; Cell Filtering" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 7 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Step 3 — Post-QC Well &amp; Cell Filtering</h2>
+            <p class="lead">Cleanly exclude remaining unwanted wells, metadata groups, or cells expressing contaminant/artifact genes before clustering.</p>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Filter by Wells &amp; Assigned Metadata</h3>
+                    <ul>
+                        <li>Discard specific well/cell IDs directly (e.g., edge wells or failed sorts).</li>
+                        <li>Exclude whole metadata categories (e.g., <code>subject_id</code>, <code>tissue</code>, <code>well_type</code>, <code>plate_id</code>).</li>
+                        <li>Inspect the live group-survival and removed-wells preview table before applying.</li>
+                    </ul>
+                </div>
+                <div class="card accent">
+                    <h3>Filter by Gene Rules &amp; Built-In Presets</h3>
+                    <ul>
+                        <li>Exclude or require <strong>Any</strong> / <strong>All</strong> listed genes on raw <code>counts</code> or log-normalized <code>data</code>.</li>
+                        <li><strong>9 auto-matched Human/Mouse presets:</strong> Y RNAs (<code>RNY1/3/4/5</code>), Y-chromosome, <code>XIST</code>, Hemoglobin/RBC, Mitochondrial, Ribosomal, Dissociation/Stress, Proliferation, Nuclear/Ambient (<code>MALAT1/NEAT1</code>).</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="callout">
+                Click <strong>Apply well &amp; cell filter</strong> so Clustering, Integration, Gene Counts, Population Gating, and Plots all inherit the cleaned cell set automatically.
+            </div>
+        </div>
+        <div class="slide-foot"><span>Reproducible in Edit as R via scRNAStudio::evaluate_cell_filter()</span><span>Step 3 · Well &amp; Cell Filtering</span></div>
+    </article>
+
+    <!-- Slide 8 -->
+    <article class="slide" data-title="Quick Exploration — Gene Counts &amp; Population Gating" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 8 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Quick Exploration — Gene Counts &amp; Population Gating</h2>
+            <p class="lead">Answer marker-focused biological questions anytime after Step 1, Step 2, or Step 3.</p>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Gene Counts</h3>
+                    <p>Quantify <strong>Positive (%)</strong>, <strong>Total counts</strong>, and <strong>Mean expression</strong> per gene and metadata group (<code>subject_id</code>, <code>condition</code>, <code>tissue</code>). Click any row to inspect individual cells.</p>
+                </div>
+                <div class="card">
+                    <h3>Population Gating (Boolean Rules)</h3>
+                    <ul>
+                        <li><strong>Require every gene (AND):</strong> e.g. <code>CD3D, CD4</code></li>
+                        <li><strong>At least one (OR):</strong> e.g. <code>CCR7, SELL</code></li>
+                        <li><strong>Exclude if expressed (NOT):</strong> e.g. <code>CD8A</code></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Raw <code>counts</code> vs. Log-normalized <code>data</code></h3>
+                    <p>Use <strong>Raw counts (&gt; 0)</strong> for strict binary presence/absence; use <strong>Log-normalized data</strong> for depth-adjusted intensity thresholds.</p>
+                </div>
+                <div class="card accent">
+                    <h3>Honest Unresolved Denominators</h3>
+                    <p>If a rule gene is missing from your matrix, affected denominators are flagged <em>Unresolved</em> instead of silently treated as zero.</p>
+                </div>
+            </div>
+        </div>
+        <div class="slide-foot"><span>Gated populations can be plotted directly or carried into Clustering</span><span>Quick Exploration</span></div>
+    </article>
+
+    <!-- Slide 9 -->
+    <article class="slide" data-title="Step 4 — Normalization, PCA &amp; Clustering" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 9 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Step 4 — Normalization, SCTransform &amp; Clustering</h2>
+            <p class="lead">Runs <code>LogNormalize</code> or <code>SCTransform</code>, optional multi-batch <code>IntegrateLayers</code> (CCA / RPCA), PCA, clustering, and UMAP.</p>
+            <table>
+                <thead>
+                    <tr><th>Core Lever</th><th>Typical Start</th><th>How to Tune It</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><strong>Variable genes (<code>nfeatures</code>)</strong></td><td><code>2,000</code></td><td><code>1,000–3,000</code>; lower (<code>1,000–1,500</code>) for small plate datasets.</td></tr>
+                    <tr><td><strong>Principal components (<code>dims</code>)</strong></td><td><code>10–20</code></td><td>Open <strong>PCA &amp; Elbow Diagnostics</strong> after run 1 and pick PCs just past the Elbow bend.</td></tr>
+                    <tr><td><strong>Resolution</strong></td><td><code>0.5</code></td><td>Lower (<code>0.2–0.4</code>) for broad lineages; higher (<code>0.8–1.2+</code>) for finer sub-clusters.</td></tr>
+                </tbody>
+            </table>
+            <div class="callout warn">
+                <strong>Key insight:</strong> UMAP <strong>Neighbors</strong> and <strong>Minimum distance</strong> adjust 2D visual spacing only—they do <strong>not</strong> change cluster membership. Always inspect <strong>Color UMAP by</strong> (<code>subject_id</code>, <code>plate_id</code>, <code>condition</code>) for batch effects.
+            </div>
+        </div>
+        <div class="slide-foot"><span>Tabbed canvas separates UMAP, PCA/Elbow, Markers, Annotate Clusters &amp; Cell Cycle</span><span>Step 4 · Clustering &amp; Markers</span></div>
+    </article>
+
+    <!-- Slide 10 -->
+    <article class="slide" data-title="Optional — Cell-Cycle Scoring &amp; Regression" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 10 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Optional — Cell-Cycle Scoring &amp; Regression</h2>
+            <p class="lead">Evaluate whether proliferation signals drive clustering in dividing tissues, progenitors, or tumors.</p>
+            <div class="grid-3">
+                <div class="card accent">
+                    <span class="pill">Recommended First</span>
+                    <h3>Score Without Regressing</h3>
+                    <p>Computes <code>S.Score</code>, <code>G2M.Score</code>, and <code>Phase</code> (G1/S/G2M) so you can inspect Phase UMAP before modifying expression.</p>
+                </div>
+                <div class="card">
+                    <span class="pill">Balanced</span>
+                    <h3>Regress Difference (<code>S - G2M</code>)</h3>
+                    <p>Preserves separation between cycling and quiescent cells while removing G2M-vs-S phase splitting among dividing cells.</p>
+                </div>
+                <div class="card">
+                    <span class="pill">Full Removal</span>
+                    <h3>Regress Both S &amp; G2M</h3>
+                    <p>Removes all cell-cycle variance when only underlying cell lineage identity matters.</p>
+                </div>
+            </div>
+            <div class="callout">
+                <strong>When to turn it on:</strong> When top markers for an unexplained cluster are canonical proliferation genes (<code>MKI67</code>, <code>TOP2A</code>, <code>PCNA</code>).
+            </div>
+        </div>
+        <div class="slide-foot"><span>Auto-detects Human vs. Mouse default S/G2M gene sets</span><span>Step 4 · Cell Cycle tab</span></div>
+    </article>
+
+    <!-- Slide 11 -->
+    <article class="slide" data-title="Marker Discovery &amp; Cell-Type Annotation" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 11 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Marker Discovery &amp; Cell-Type Annotation</h2>
+            <p class="lead">Identify cluster-defining genes and assign meaningful biological labels across the workspace.</p>
+            <ol>
+                <li>Open the <strong>Marker Genes</strong> tab and select <strong>Compare each cluster with all remaining cells</strong> and click <strong>Find markers</strong> (<code>Wilcoxon</code>, <strong>Positive markers only = On</strong>, <code>min.pct = 0.10–0.25</code>, <code>logfc = 0.25</code>).</li>
+                <li>Click any row in the marker table to preview its <strong>Violin</strong>, <strong>UMAP FeaturePlot</strong>, or <strong>Heatmap</strong> immediately.</li>
+                <li>Confirm <strong>multiple canonical markers</strong> per cluster—never assign identity from a single gene rank alone.</li>
+                <li>Open <strong>Annotate Clusters</strong> to label all clusters in one view (e.g., <code>CD4 T cells</code>, <code>B cells</code>, <code>NK cells</code>, <code>Monocytes</code>).</li>
+                <li>Comparing conditions across donors? Open <strong>Pseudobulk DE</strong> (<code>AggregateExpression</code>) for replicate-level testing and volcano plots.</li>
+            </ol>
+            <div class="callout">
+                Cluster labels appear in UMAP legends, charts using the Clustering result data source, and exported Seurat objects (<code>.rds</code>).
+            </div>
+        </div>
+        <div class="slide-foot"><span>Targeted 1-cluster vs. specific-cluster comparisons are also supported</span><span>Step 4 · Marker Genes &amp; Annotate</span></div>
+    </article>
+
+    <!-- Slide 12 -->
+    <article class="slide" data-title="Publication Figures (Plots &amp; Dot Plots)" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 12 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Publication Figures (Plots &amp; Dot Plots)</h2>
+            <p class="lead">Select a chart visually from the <strong>Plot Picker</strong>, customize dimensions, and export publication-grade files.</p>
+            <table>
+                <thead>
+                    <tr><th>Chart Type</th><th>Best Used For</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><strong>Histogram</strong></td><td>Single-metric QC or gene distribution across retained cells.</td></tr>
+                    <tr><td><strong>Violin / Box plot</strong></td><td>Comparing gene expression or QC metrics across clusters, donors, or conditions.</td></tr>
+                    <tr><td><strong>Scatter plot</strong></td><td>Co-expression of two genes, or PCA / UMAP embeddings colored by expression or metadata.</td></tr>
+                    <tr><td><strong>Cell counts</strong></td><td>Sample, donor, sex, or condition composition (counts or percentages).</td></tr>
+                    <tr><td><strong>Dot plot</strong></td><td>Multi-gene × multi-group summary (dot size = <code>% expressing</code>, color = <code>mean expression</code>).</td></tr>
+                </tbody>
+            </table>
+            <div class="callout">
+                Customize palettes (Z-scores, diverging &amp; custom hex), themes, dot borders, and PNG DPI (150/300/600), export vector <strong>SVG / PDF</strong> &amp; <strong>CSV</strong>, or click <strong>Edit as R</strong> for clean pure-<code>ggplot2</code> code.
+            </div>
+        </div>
+        <div class="slide-foot"><span>Consistent split workspace supports QC, well filters, and gated populations</span><span>Plots &amp; Dot Plots</span></div>
+    </article>
+
+    <!-- Slide 13 -->
+    <article class="slide" data-title="Add-on — Multi-Batch or Reference Integration" data-part="Part II · Step-by-Step Walkthrough">
+        <div class="slide-head">
+            <span class="slide-kicker">Part II · Step-by-Step Walkthrough</span>
+            <span class="slide-num">Slide 13 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Add-on — Reference Integration &amp; Label Transfer</h2>
+            <p class="lead">Align datasets with CCA or faster RPCA anchors, or transfer labels from a labeled reference with <code>MapQuery</code> / <code>TransferData</code>.</p>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>When to Run Integration</h3>
+                    <ul>
+                        <li>Technical batches, donors, or plates separate identical cell types on UMAP.</li>
+                        <li>You want a joint CCA / RPCA embedding or 1-click transferred cell-type labels attached to your project metadata.</li>
+                    </ul>
+                </div>
+                <div class="card accent">
+                    <h3>Pre-Flight &amp; Interpretation Rules</h3>
+                    <ul>
+                        <li>Check <strong>shared genes</strong> and the symbol-casing warning before running integration (Human <code>CD4</code> vs. Mouse <code>Cd4</code>).</li>
+                        <li>Save both QC profiles, anchor method, dimensions and random seed (default <code>42</code>) for repeat runs.</li>
+                        <li><strong>Rule of thumb:</strong> Cluster on integrated space, run DE / markers on the <strong>RNA</strong> assay.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="slide-foot"><span>Small datasets automatically trigger safe k.weight adjustment notices</span><span>Add-on · Reference Integration</span></div>
+    </article>
+
+    <!-- Slide 14 -->
+    <article class="slide" data-title="Saving Work, Reproducibility &amp; Offline Help" data-part="Part III · Reproducibility, Cheat Sheets &amp; Practice">
+        <div class="slide-head">
+            <span class="slide-kicker">Part III · Reproducibility, Cheat Sheets &amp; Practice</span>
+            <span class="slide-num">Slide 14 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>Saving Work, Reproducibility &amp; Offline Help</h2>
+            <p class="lead">Preserve every decision and move smoothly between GUI exploration and scripted R.</p>
+            <div class="grid-3">
+                <div class="card">
+                    <h3>Project Checkpoints (<code>.rds</code>)</h3>
+                    <p><strong>Save project</strong> stores counts, barcode mappings, plate metadata + undo history, QC profiles, Step 3 filters, clustering, labels, and integration state.</p>
+                </div>
+                <div class="card">
+                    <h3>Reproducible R (<code>Edit as R</code>)</h3>
+                    <p>Click <strong>Edit as R</strong> on any screen to inspect, edit, or execute the exact documented <code>scRNAStudio</code> / <code>Seurat</code> script.</p>
+                </div>
+                <div class="card accent">
+                    <h3>Local AI Help (Ollama)</h3>
+                    <p>Ask for an R draft or gene gate in <strong>Guide &amp; Reference</strong>. Review R before running it. Resolve missing or conflicting genes before filling gate rules.</p>
+                </div>
+            </div>
+        </div>
+        <div class="slide-foot"><span>Export cell metadata CSV or labeled SeuratObject .rds anytime from the top bar</span><span>Reproducibility</span></div>
+    </article>
+
+    <!-- Slide 15 -->
+    <article class="slide" data-title="One-Page Troubleshooting First-Aid" data-part="Part III · Reproducibility, Cheat Sheets &amp; Practice">
+        <div class="slide-head">
+            <span class="slide-kicker">Part III · Reproducibility, Cheat Sheets &amp; Practice</span>
+            <span class="slide-num">Slide 15 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>One-Page Troubleshooting First-Aid</h2>
+            <table>
+                <thead>
+                    <tr><th>Symptom</th><th>Likely Cause</th><th>What to Try</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Gene marked <em>Unavailable</em> or <code>0%</code></td><td>Case mismatch (<code>CD3D</code> vs <code>Cd3d</code>) or typo</td><td>Use autocomplete or click <strong>Use matching gene symbols</strong></td></tr>
+                    <tr><td>Mitochondrial % unavailable</td><td>Ensembl IDs or no <code>MT-</code> / <code>mt-</code> genes</td><td>Inspect <code>Genes</code>; skip mito cutoff in Integration if absent</td></tr>
+                    <tr><td><code>100%</code> kept or <code>&gt; 40%</code> dropped in QC</td><td>Default no-op limits or overly strict cutoff</td><td>Apply a <strong>Starter preset</strong> and compare Filter A vs B by sample</td></tr>
+                    <tr><td>Clusters split by donor or plate</td><td>Technical batch effect</td><td>Color UMAP by metadata, then run the <strong>Reference Integration</strong> add-on</td></tr>
+                    <tr><td>Merged cell types / too many clusters</td><td><code>resolution</code> or <code>dims</code> mismatch</td><td>Check <strong>Elbow plot</strong> for <code>dims</code>; tune <code>resolution</code> (<code>0.2–1.2</code>)</td></tr>
+                    <tr><td>Population Gating says <em>unresolved</em></td><td>Rule gene absent from matrix</td><td>Check symbol spelling, or switch missing-gene mode to <em>Ignore</em></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="slide-foot"><span>Full searchable FAQ &amp; parameter glossary are always available in Guide &amp; Reference</span><span>Troubleshooting</span></div>
+    </article>
+
+    <!-- Slide 16 -->
+    <article class="slide" data-title="5-Minute Guided Hands-On Exercise (PBMC 3k)" data-part="Part III · Reproducibility, Cheat Sheets &amp; Practice">
+        <div class="slide-head">
+            <span class="slide-kicker">Part III · Reproducibility, Cheat Sheets &amp; Practice</span>
+            <span class="slide-num">Slide 16 of 16</span>
+        </div>
+        <div class="slide-body">
+            <h2>5-Minute Guided Hands-On Exercise (PBMC 3k)</h2>
+            <p class="lead">Follow this live workshop checklist from raw counts to labeled UMAP, publication Dot Plot, and R script.</p>
+            <div class="card">
+                <ol>
+                    <li>Click <strong>Try the PBMC 3k demo</strong> on <strong>Home</strong> (<code>2,700</code> cells loaded with interactive checklist).</li>
+                    <li>Open <strong>2. Quality Control</strong>, test <strong>Standard 10x starter</strong> (<code>200–2,500</code> genes, <code>≤ 5%</code> mito for PBMC), compare Filter A vs. B, and click <strong>Apply QC filters</strong>.</li>
+                    <li><em>Optional:</em> Open <strong>3. Cell &amp; Metadata Filtering</strong> to test excluding cells by metadata or built-in gene presets.</li>
+                    <li>Open <strong>4. Clustering &amp; Markers</strong>, run <code>10 PCs</code> and <code>resolution 0.5</code>.</li>
+                    <li>Inspect <strong>PCA &amp; Elbow Diagnostics</strong>, then open <strong>Marker Genes</strong> and select <strong>Compare each cluster with all remaining cells</strong> and click <strong>Find markers</strong>.</li>
+                    <li>Click rows and open <strong>Annotate Clusters</strong> to label T (<code>CD3D</code>), B (<code>MS4A1</code>), NK (<code>NKG7</code>), and Monocyte (<code>LYZ</code>) clusters, build a <strong>Dot Plot</strong>, and click <strong>Edit as R</strong>.</li>
+                </ol>
+            </div>
+        </div>
+        <div class="slide-foot"><span>Switch to Handout View and click Print / PDF to save a printable lab sheet</span><span>Hands-On Workshop</span></div>
+    </article>
+</main>
+
+<script>
+(function () {
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const total = slides.length;
+    const prevBtn = document.getElementById("btn-prev");
+    const nextBtn = document.getElementById("btn-next");
+    const counter = document.getElementById("slide-counter");
+    const select = document.getElementById("slide-select");
+    const progress = document.getElementById("progress-fill");
+    const overviewBtn = document.getElementById("btn-overview");
+    const overviewGrid = document.getElementById("overview-grid");
+    const modeBtn = document.getElementById("btn-mode");
+    const printBtn = document.getElementById("btn-print");
+    const themeBtn = document.getElementById("btn-theme");
+    const tocList = document.getElementById("toc-list");
+
+    let current = 0;
+    let overviewOpen = false;
+
+    slides.forEach((slide, idx) => {
+        slide.id = "slide-" + (idx + 1);
+        const title = slide.dataset.title || ("Slide " + (idx + 1));
+        const part = slide.dataset.part || "";
+
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = (idx + 1) + ". " + title;
+        select.appendChild(opt);
+
+        const li = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = "#" + slide.id;
+        link.textContent = title;
+        li.appendChild(link);
+        tocList.appendChild(li);
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "overview-card";
+        card.dataset.index = String(idx);
+        card.innerHTML = "<small>Slide " + (idx + 1) + " · " + part + "</small><strong>" + title + "</strong>";
+        card.addEventListener("click", () => {
+            overviewOpen = false;
+            overviewGrid.classList.remove("is-open");
+            showSlide(idx);
+        });
+        overviewGrid.appendChild(card);
+    });
+
+    function showSlide(idx) {
+        current = Math.max(0, Math.min(total - 1, idx));
+        slides.forEach((s, i) => s.classList.toggle("is-active", i === current));
+        counter.textContent = (current + 1) + " / " + total;
+        select.value = String(current);
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === total - 1;
+        progress.style.width = (((current + 1) / total) * 100).toFixed(2) + "%";
+        Array.from(overviewGrid.children).forEach((card, i) => {
+            card.classList.toggle("is-current", i === current);
+        });
+    }
+
+    function setHandout(enabled) {
+        document.body.classList.toggle("is-handout", enabled);
+        modeBtn.textContent = enabled ? "Slide Deck View" : "Handout View";
+        if (enabled) {
+            overviewOpen = false;
+            overviewGrid.classList.remove("is-open");
+        }
+    }
+
+    prevBtn.addEventListener("click", () => showSlide(current - 1));
+    nextBtn.addEventListener("click", () => showSlide(current + 1));
+    select.addEventListener("change", (e) => showSlide(Number(e.target.value)));
+    overviewBtn.addEventListener("click", () => {
+        overviewOpen = !overviewOpen;
+        overviewGrid.classList.toggle("is-open", overviewOpen);
+    });
+    modeBtn.addEventListener("click", () => setHandout(!document.body.classList.contains("is-handout")));
+    printBtn.addEventListener("click", () => window.print());
+    themeBtn.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+        const inHandout = document.body.classList.contains("is-handout");
+        if (e.key === "h" || e.key === "H") {
+            setHandout(!inHandout);
+            return;
+        }
+        if (inHandout) return;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
+            e.preventDefault();
+            showSlide(current + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") {
+            e.preventDefault();
+            showSlide(current - 1);
+        } else if (e.key === "Home") {
+            e.preventDefault();
+            showSlide(0);
+        } else if (e.key === "End") {
+            e.preventDefault();
+            showSlide(total - 1);
+        } else if (e.key === "g" || e.key === "G") {
+            overviewOpen = !overviewOpen;
+            overviewGrid.classList.toggle("is-open", overviewOpen);
+        }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const startSlide = Number(params.get("slide"));
+    if (Number.isFinite(startSlide) && startSlide >= 1 && startSlide <= total) {
+        showSlide(startSlide - 1);
+    } else {
+        showSlide(0);
+    }
+    if (params.get("mode") === "handout") {
+        setHandout(true);
+    }
+})();
+</script>
+</body>
+</html>

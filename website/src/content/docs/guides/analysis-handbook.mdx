@@ -1,0 +1,91 @@
+---
+title: Bench-to-UMAP Analysis Handbook
+description: Complete step-by-step non-coding handbook for analyzing single-cell droplet and plate-based RNA-seq datasets locally in scRNA Studio.
+---
+
+This handbook mirrors the **16-slide onboarding deck** and **printable handout** built directly into scRNA Studio (**Home → Onboarding slides / Printable handout**).
+
+## 1. Pre-Flight File Checklist
+
+Before opening a project, gather what you have:
+
+1. **Count matrix** (any one of):
+   - 10x CellRanger folder (`matrix.mtx`, `barcodes.tsv`, `features.tsv` / `genes.tsv`)
+   - Parent folder containing one subfolder per sample or plate
+   - `.h5` (10x HDF5), `.csv` / `.tsv` count table, or `.rds` count matrix / `SeuratObject`
+2. **Optional barcode-to-well mapping CSV** *(for plate-based protocols like SORT-seq / Smart-seq2)*:
+   - Columns such as `Sequence` (or `barcode`) and `wellID` (`A1`–`P24`).
+3. **Sample / cell metadata** *(entered visually in Step 1 or uploaded as CSV/TSV)*:
+   - Recommended fields: `subject_id`, `age`, `sex`, `tissue`, `condition`, `batch`, `well_type` (`Sample`, `Empty`, `Control`).
+
+## 2. Step 1 — Load Data & Annotate Metadata
+
+1. Click **Load data** (or **Resume a project** to open a saved `.rds` checkpoint).
+2. Verify **Cells**, **Genes**, **Samples**, **Layout** (*Droplet / cell barcodes* vs. *Plate coordinates*), and **Detected species casing** (`Human (MT-)` vs. `Mouse (mt-)`).
+3. Annotate your experimental design **before QC** so you can spot donor drop-outs, batch differences, or edge effects immediately:
+   - **Droplet datasets:** Use **Sample & Cell Metadata** to select libraries and bulk-assign covariates, or upload a compact sample-sheet CSV.
+   - **Plate datasets:** Apply your barcode-to-well CSV, then use the **Interactive Plate Designer** (brush, Shift+Click, row/column headers, linear/rectangular ranges, and Sample Profiles).
+
+## 3. Step 2 — Quality Control
+
+**Goal:** Remove empty droplets/wells, lysed/dying cells, and likely doublets without discarding fragile biological populations.
+
+- **Detected genes (`nFeature_RNA`):** Low tail = empty droplets/wells or ambient debris; extreme high tail (99th+ percentile) = likely doublets.
+- **Total counts (`nCount_RNA`):** Sequencing depth per cell.
+- **Mitochondrial % (`percent.mt`):** High tail = damaged/lysed cells leaking cytoplasmic RNA while retaining mitochondrial transcripts.
+
+**Workflow:**
+1. Pick a **Starter preset** (*Standard 10x starter*, *Plate / Full-length starter*, or *Data-driven 5th–95th / MAD*).
+2. For plate datasets, enable **Exclude wells marked Empty / Control / Exclude**.
+3. Use **Compare QC filters (Filter A vs. Filter B)** to verify retention across donors/samples before clicking **Apply QC filters**.
+
+## 4. Step 3 — Cell & Metadata Filtering
+
+After technical QC, optionally remove specific cells/wells, unwanted metadata categories (`subject_id`, `tissue`, `well_type`), or cells expressing contaminating marker panels (`Any` or `All` on `counts` or `data`) using built-in Human/Mouse presets (Y RNAs, hemoglobin/RBCs, `XIST`/`TSIX`, stress, ribosomal, proliferation, `MALAT1`/`NEAT1`). Inspect per-group survival and click **Apply cell & metadata filter**.
+
+## 5. Quick Exploration — Gene Counts & Population Gating
+
+Use **Gene Counts** and **Population Gating** anytime after Step 1:
+
+- **Gene Counts:** Summarizes total expression, mean expression, and `% positive` per gene and metadata group; click rows to inspect individual cells.
+- **Population Gating:** Defines boolean cell subsets using:
+  - **All required (`AND`)** — e.g., `CD3D, CD4`
+  - **At least one (`OR`)** — e.g., `CCR7, SELL`
+  - **Exclude (`NOT`)** — e.g., `CD8A`
+- **Raw `counts` vs. Log-normalized `data`:** Use `counts` (`> 0`) for strict binary presence/absence detection; use `data` when comparing continuous intensity across cells.
+- **Unresolved cells:** If a rule gene is absent from your matrix, scRNA Studio flags affected denominators transparently rather than silently treating missing genes as `0`.
+
+## 6. Step 4 — Normalization, PCA, Clustering & Markers
+
+Under the hood, scRNA Studio runs either standard **`LogNormalize`** (`NormalizeData` → `FindVariableFeatures` → `ScaleData` → `RunPCA`) or **`SCTransform`** (variance-stabilized negative-binomial residuals), optionally aligns multi-batch layers with Seurat v5 **`IntegrateLayers()` (`CCA` / `RPCA`)**, and runs `FindNeighbors` → `FindClusters` → `RunUMAP`.
+
+**Three key parameters steer clustering:**
+1. **Variable genes (`nfeatures = 2000`):** Standard `1,000–3,000` (`1,000–1,500` on focused plate datasets).
+2. **Principal components (`dims`, start `10–20`):** Check **PCA & Elbow Diagnostics** after your first run and pick `dims` just past the elbow bend.
+3. **Resolution (`0.5`):** Lower (`0.2–0.4`) for broad cell classes; higher (`0.8–1.2+`) for finer sub-clusters.
+
+**Optional Cell-Cycle Scoring & Regression:**
+- Start with **Score without regressing** to inspect `Phase` on UMAP.
+- Use **Regress difference (`S - G2M`)** to preserve cycling vs. quiescent biology while removing cell-cycle phase sub-clustering, or **Regress both S and G2M** when only lineage matters.
+
+**Marker Discovery & Cluster Annotation:**
+1. Open **Marker Genes** and select **Compare each cluster with all remaining cells** and click **Find markers** (`Wilcoxon` via `presto`, positive markers only, `min.pct = 0.10–0.25`, `logfc = 0.25`).
+2. Confirm multiple canonical markers per cluster before naming it.
+3. Label every cluster in bulk under **Annotate Clusters** so downstream plots display biological names.
+4. **Pseudobulk DE across conditions:** When comparing experimental arms across multiple biological replicates (e.g. `subject_id` or `donor`), open the **Pseudobulk DE** tab to aggregate counts with `Seurat::AggregateExpression()`, test replicate log2-CPM profiles (Welch t-test or Wilcoxon + BH FDR), and inspect/export the volcano plot.
+
+## 7. Add-On — Reference Integration & Label Transfer
+
+When technical batches, donors, or plates split cell types on UMAP—or when mapping cells onto an annotated reference—open **Reference Integration**:
+1. Load a second sample or reference matrix (`10x`, `.h5`, `.csv`/`.tsv`, `.rds`).
+2. Check **shared genes** and the **species casing warning** (e.g., Human `CD4` vs. Mouse `Cd4`).
+3. Compare project and reference QC distributions side-by-side.
+4. Run **CCA** or faster **RPCA** anchor alignment (`FindIntegrationAnchors` + `IntegrateData`), or expand **Reference label transfer (`TransferData` / `MapQuery`)** to project your cells onto the reference UMAP and attach predicted labels to project metadata in one click.
+
+For a repeat run, keep the same cell order, matrices, QC settings, anchor method, dimensions and **Random seed** (default `42`). Compare cell IDs, clusters and coordinates in the same software environment. See the [repeatability check](/scRNA-Studio/guides/verification/#integration-repeatability).
+
+## 8. Saving Work & Transitioning to R
+
+- **Save project (`.rds`):** Captures raw counts, metadata, annotation history, QC profiles, cell filters, clustering, markers, cluster labels, integration state, and plot settings in one portable file.
+- **Edit as R / R Code:** Inspect and customize transparent `Seurat` and pure-`ggplot2` scripts in a persistent local R session (`obj`, `counts`, `metadata`), and save modified `obj` states as GUI-explorable checkpoints.
+- **Local AI Help** can draft a script or population gate. [Review the draft](/scRNA-Studio/guides/local-ai/#review-an-r-draft-or-gene-gate) before running code or counting cells.

@@ -1,0 +1,91 @@
+---
+title: "Example 3: Custom Plots & Editable Pure ggplot2"
+description: Customize Dot Plots, Violins, Boxes, Scatters, Histograms, and Bar charts directly in the GUI — or export transparent, self-contained ggplot2 R code.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every figure in **Plots & Dot Plots** can be refined in two ways: **instantly in the GUI** (without recomputing expression matrices) and **directly in pure `ggplot2` R code** via **Edit as R**.
+
+![Customizable Multi-Gene Dot Plot in scRNA Studio](../../../assets/screenshots/dot-plot.png)
+
+## 1. Interactive Dot Plot Customization
+
+Open **Plots & Dot Plots → Dot plot** and expand **Appearance & color scale** and **Labels, theme & layout**:
+
+- **Expression scaling:** Switch between **Raw mean expression** and **Per-gene Z-score** across groups so high- and low-abundance markers are directly comparable.
+- **Publication palettes:**
+  - *Perceptual (Viridis family):* Viridis, Cividis (colorblind-safe), Magma, Plasma, Mako, Rocket
+  - *Clean sequential:* Light Grey → Blue, Light Grey → Red, White → Purple
+  - *Diverging (ideal for Z-scores):* Blue – White – Red, Purple – White – Teal
+  - *Custom hex colors:* Specify your own low, optional mid, and high hex codes plus a custom diverging midpoint.
+- **Geometry & ordering:** Toggle **Draw dot borders** (`shape = 21` crisp outlines), swap axes (**Flip axes**), hierarchically **Order groups** and/or **Order genes** by expression similarity, and choose continuous area or discrete **Percentage bins**.
+- **Typography & Export:** Customize Title, Subtitle, X/Y/Color/Size labels, Theme (`Minimal`, `Classic`, `Black & white`, `Linedraw`), axis label font size, X-axis tick angle (`0°` / `45°` / `90°`), legend placement, and export **PNG (custom DPI 72–600)**, **PDF**, **SVG**, and **CSV**.
+
+<Aside type="tip" title="Instant styling updates">
+  Dot plot data aggregation (`bubble_plot_data()`) is cached separately from visual styling — changing palettes, Z-scoring, dot borders, titles, or themes redraws the figure immediately without re-scanning your count matrix.
+</Aside>
+
+## 2. Customizing Histograms, Violins, Boxes, Scatters & Bar Charts
+
+All 5 non-dot chart types include a collapsible **Appearance & labels** panel and **Edit as R**:
+
+- **Histogram:** Custom bin count, `log1p` X-axis scaling, fill color, theme, and faceting by group.
+- **Violin & Box plots:** Group color palettes (*Viridis*, *Okabe-Ito*, *Cividis*, *Magma*, *Plasma*, *Dark 2*, or single accent color), optional **Overlay individual cells** jitter layer, **Show inner boxplot** toggle, point size & opacity, and `log1p` Y-axis scaling.
+- **Scatter plots (including UMAP / PCA):** Point size, opacity (`alpha`), `log1p` X/Y scales, discrete group palettes, and custom legend labels.
+- **Cell-count Bar charts:** Toggle between raw **Cell counts** and **Percentages (%)** (`pct` column included in CSV export).
+
+## 3. Pure `ggplot2` via **Edit as R**
+
+Click **Edit as R** on a dot plot or cell chart to open its script in **R Code**.
+
+### Clustered object
+
+After clustering the demo, open **R Code** and set **Starting checkpoint** to **Clustered object**. This example uses the cells and labels in that checkpoint. If you have changed labels since starting the session, save your work and click **Restart R session** first.
+
+```r
+library(ggplot2)
+clustered <- scRNAStudio::count_sample_from_seurat(obj, "PBMC clusters")
+settings <- list(
+    genes = c("CD3D", "MS4A1", "NKG7", "LYZ"),
+    layer = "data",
+    threshold = 0,
+    group_by = "cluster_label"
+)
+
+# 1. Compute the exact detection % and mean expression table
+result <- do.call(scRNAStudio::bubble_plot_data, c(list(sample = clustered), settings))
+plot_df <- result$table
+
+# 2. Per-gene Z-score scaling across groups
+genes <- unique(plot_df$gene)
+groups <- unique(plot_df$population)
+plot_df$color_value <- ave(plot_df$mean_expression, plot_df$gene, FUN = function(v) {
+    fin <- is.finite(v)
+    if (sum(fin) < 2L) return(ifelse(fin, 0, NA_real_))
+    s <- sd(v[fin])
+    if (!is.finite(s) || s == 0) ifelse(fin, 0, NA_real_) else (v - mean(v[fin])) / s
+})
+plot_df$gene <- factor(plot_df$gene, levels = genes)
+plot_df$population <- factor(plot_df$population, levels = rev(groups))
+plotted <- plot_df[is.finite(plot_df$percent) & plot_df$percent > 0, , drop = FALSE]
+
+# 3. Pure ggplot2 — freely add facets, annotations, custom fonts, or save high-res PDFs
+p <- ggplot(plotted, aes(x = gene, y = population, fill = color_value)) +
+    geom_point(aes(size = percent), shape = 21, color = "#1f2937", stroke = 0.45) +
+    scale_x_discrete(limits = genes) +
+    scale_y_discrete(limits = rev(groups)) +
+    scale_fill_gradient2(low = "#2563eb", mid = "#f8fafc", high = "#dc2626", midpoint = 0, limits = c(NA_real_, NA_real_), oob = scales::squish) +
+    scale_size_area(max_size = 8, limits = c(0, 100)) +
+    theme_classic() +
+    theme(
+        axis.text = element_text(size = 10),
+        axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1),
+        legend.position = "right"
+    ) +
+    labs(x = NULL, y = NULL, fill = "Scaled expression (Z)", size = "Positive cells (%)")
+p
+# Optional high-res export: ggsave("dot-plot.pdf", p, width = 9, height = 5)
+```
+
+From there, you can add `facet_grid()`, adjust font families, highlight specific genes, or ask **Local AI Help** to modify the `ggplot2` snippet directly.

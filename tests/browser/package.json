@@ -1,0 +1,11 @@
+{
+  "name": "scrna-studio-browser-checks",
+  "private": true,
+  "scripts": {
+    "test": "node smoke.cjs",
+    "test:site": "node site.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

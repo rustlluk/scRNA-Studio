@@ -1,0 +1,10 @@
+Package: scrna-studio
+Version: 0.1.0
+Section: science
+Priority: optional
+Architecture: amd64
+Maintainer: scRNA Studio
+Depends: libc6 (>= 2.35), ca-certificates, xdg-utils
+Description: Local graphical workspace for Seurat single-cell analysis
+ scRNA Studio bundles R, Shiny and the locked analysis libraries for
+ exploring single-cell counts in a local browser.

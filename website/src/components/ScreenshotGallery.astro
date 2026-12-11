@@ -1,0 +1,91 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+const shots = [
+  {
+    id: 'pipeline',
+    label: 'Guided Pipeline',
+    src: `${base}home-pipeline.png`,
+    alt: 'scRNA Studio Home screen and guided analysis pipeline',
+    caption: 'Start from raw 10x folders, H5, CSV/TSV, Seurat RDS, or the offline PBMC 3k demo — with a clear 5-step roadmap.',
+  },
+  {
+    id: 'plate',
+    label: 'Plate & Sample Metadata',
+    src: `${base}plate-designer.png`,
+    alt: 'Interactive Plate Designer with brush selection and Sample Profiles',
+    caption: 'Brush, Shift+Click, or type linear/rectangular ranges across 96/384-well plates — or bulk-annotate droplet libraries by sample.',
+  },
+  {
+    id: 'qc',
+    label: 'Side-by-Side QC',
+    src: `${base}qc-comparison.png`,
+    alt: 'Quality Control histograms and Filter A vs Filter B comparison',
+    caption: 'Compare Filter A vs. Filter B retention by donor, plate, or sample before committing cutoffs.',
+  },
+  {
+    id: 'umap',
+    label: 'Clustering & Markers',
+    src: `${base}umap-markers.png`,
+    alt: 'UMAP embedding, PCA diagnostics, and marker discovery',
+    caption: 'Standard Seurat PCA, Louvain/Leiden clustering, UMAP, fast presto Wilcoxon markers, and bulk cell-type annotation.',
+  },
+  {
+    id: 'dotplot',
+    label: 'Editable Dot Plots',
+    src: `${base}dot-plot.png`,
+    alt: 'Customizable multi-gene dot plot with export and Edit as R',
+    caption: 'Customize Z-score scaling, palettes, themes, dot borders, and labels live — or click Edit as R for pure ggplot2 code.',
+  },
+];
+---
+
+<div class="studio-gallery" data-studio-gallery>
+  <div class="studio-gallery-tabs" role="tablist" aria-label="Workspace screenshots">
+    {shots.map((shot, idx) => (
+      <button
+        type="button"
+        role="tab"
+        class="studio-gallery-tab"
+        aria-selected={idx === 0 ? 'true' : 'false'}
+        data-shot-src={shot.src}
+        data-shot-alt={shot.alt}
+        data-shot-caption={shot.caption}
+      >
+        {shot.label}
+      </button>
+    ))}
+  </div>
+
+  <div class="studio-gallery-frame">
+    <img
+      src={shots[0].src}
+      alt={shots[0].alt}
+      loading="eager"
+      data-gallery-img
+    />
+  </div>
+
+  <div class="studio-gallery-caption">
+    <span data-gallery-caption>{shots[0].caption}</span>
+    <span><strong>5</strong> interactive views</span>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('[data-studio-gallery]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    const img = root.querySelector<HTMLImageElement>('[data-gallery-img]');
+    const caption = root.querySelector<HTMLElement>('[data-gallery-caption]');
+    if (!img || !caption) return;
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((t) => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
+        img.src = tab.dataset.shotSrc || img.src;
+        img.alt = tab.dataset.shotAlt || img.alt;
+        caption.textContent = tab.dataset.shotCaption || '';
+      });
+    });
+  });
+</script>

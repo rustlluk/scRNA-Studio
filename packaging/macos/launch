@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+root=/opt/scrna-studio
+export R_HOME="$root/runtime/R.framework/Resources"
+export RHOME="$R_HOME"
+export R_LIBS="$root/library" R_LIBS_USER="$root/library" R_LIBS_SITE="$root/library"
+export PATH="$R_HOME/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
+unset R_ENVIRON R_ENVIRON_USER R_PROFILE R_PROFILE_USER R_DEFAULT_PACKAGES R_ARCH
+cd "$root/app"
+if [[ ${1:-} == --smoke ]]; then
+    shift
+    exec "$R_HOME/bin/Rscript" --vanilla "$@"
+fi
+exec "$R_HOME/bin/Rscript" --vanilla run-app.R --desktop "$@"

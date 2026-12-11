@@ -1,0 +1,116 @@
+#!/bin/bash
+set -euo pipefail
+
+payload=$1
+out=$2
+version=${3:?missing package version}
+assets=$(dirname -- "$(realpath "$0")")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+appdir="$work/scRNA Studio.AppDir"
+mkdir -p "$appdir/usr/lib" "$appdir/usr/bin" "$appdir/usr/share/doc/scrna-studio"
+cp -a "$payload/." "$appdir/usr/"
+if [[ -f "$payload/LICENSE" ]]; then
+    install -m 644 "$payload/LICENSE" "$appdir/LICENSE"
+    install -m 644 "$payload/LICENSE" "$appdir/usr/share/doc/scrna-studio/LICENSE"
+fi
+if [[ -f "$payload/THIRD_PARTY_LICENSES.md" ]]; then
+    install -m 644 "$payload/THIRD_PARTY_LICENSES.md" "$appdir/THIRD_PARTY_LICENSES.md"
+    install -m 644 "$payload/THIRD_PARTY_LICENSES.md" "$appdir/usr/share/doc/scrna-studio/THIRD_PARTY_LICENSES.md"
+fi
+ln -s usr/launch "$appdir/AppRun"
+ln -s ../launch "$appdir/usr/bin/scrna-studio"
+install -m 644 "$assets/scrna-studio.desktop" "$assets/scrna-studio.svg" "$appdir/"
+if [[ -f "$assets/scrna-studio-256.png" ]]; then
+    install -m 644 "$assets/scrna-studio-256.png" "$appdir/scrna-studio.png"
+    ln -sf scrna-studio.png "$appdir/.DirIcon"
+else
+    ln -sf scrna-studio.svg "$appdir/.DirIcon"
+fi
+install -D -m 644 "$assets/fonts.conf" "$appdir/usr/app/fonts.conf"
+mkdir -p "$appdir/usr/share/fonts"
+cp -a /usr/share/fonts/truetype/dejavu "$appdir/usr/share/fonts/"
+install -D -m 644 /usr/share/doc/fonts-dejavu-core/copyright "$appdir/usr/share/doc/fonts-dejavu-core/copyright"
+
+runtime="$appdir/usr/runtime"
+sed -i 's|/opt/scrna-studio/runtime|${R_HOME%/lib/R}|g' \
+    "$runtime/bin/R" "$runtime/lib/R/bin/R"
+sed -i 's|/opt/scrna-studio/runtime/lib/R|$(R_HOME)|g' "$runtime/lib/R/etc/Makeconf"
+
+collect_libraries() {
+    local binary=$1 name path resolved owner dependencies libraries
+    case "$binary" in
+        "$appdir/usr/ollama/"*) libraries="$appdir/usr/ollama/lib/ollama" ;;
+        *) libraries="$runtime/lib/R/lib" ;;
+    esac
+    dependencies=$(LD_LIBRARY_PATH="$libraries" ldd "$binary" |
+        awk '$2 == "=>" {sub(/^[[:space:]]*/, ""); sub(/ => /, " "); sub(/ \(0x[[:xdigit:]]+\).*$/, ""); print}')
+    while read -r name path; do
+        [[ -n $name ]] || continue
+        if [[ $path = "not found" ]]; then
+            printf 'Missing %s required by %s\n' "$name" "$binary" >&2
+            return 1
+        fi
+        case "$path" in
+            "$appdir"/*) continue ;;
+        esac
+        # The host loader, glibc and name-service modules must agree with the host.
+        case "$name" in
+            ld-linux*|libc.so.*|libdl.so.*|libm.so.*|libmvec.so.*|libpthread.so.*|libresolv.so.*|librt.so.*|libutil.so.*|libanl.so.*|libthread_db.so.*|libnss_*.so.*)
+                continue ;;
+        esac
+        [[ ! -e "$appdir/usr/lib/$name" ]] || continue
+        cp -L "$path" "$appdir/usr/lib/$name"
+        resolved=$(realpath "$path")
+        owner=$( (dpkg-query -S "$resolved" "$path" 2>/dev/null || :) |
+            awk 'NR == 1 {sub(/: \/.*/, ""); sub(/:[^:]+$/, ""); print}')
+        if [[ -n $owner && -f /usr/share/doc/$owner/copyright ]]; then
+            install -D -m 644 "/usr/share/doc/$owner/copyright" "$appdir/usr/share/doc/$owner/copyright"
+        fi
+    done <<< "$dependencies"
+}
+
+while IFS= read -r -d '' binary; do
+    # Keep optional GPU plugins unmodified. They load their private libraries
+    # from their own directories and the GPU driver from the user's system.
+    case "$binary" in
+        "$appdir/usr/ollama/lib/ollama/"*/*) continue ;;
+    esac
+    if readelf -d "$binary" 2>/dev/null | grep '(NEEDED)' >/dev/null; then
+        collect_libraries "$binary"
+        relative=$(realpath --relative-to="$(dirname "$binary")" "$appdir/usr/lib")
+        patchelf --force-rpath --add-rpath "\$ORIGIN/$relative" "$binary"
+    fi
+done < <(find "$runtime" "$appdir/usr/library" "$appdir/usr/ollama" -type f \( -name '*.so*' -o -perm /111 \) -print0)
+
+for library in "$appdir/usr/lib/"*.so*; do
+    patchelf --force-rpath --add-rpath '$ORIGIN' "$library"
+done
+
+tool="$work/appimagetool.AppImage"
+curl --fail --location --silent --show-error \
+    https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o "$tool"
+printf '%s  %s\n' ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 "$tool" | sha256sum -c -
+chmod +x "$tool"
+offset=$("$tool" --appimage-offset)
+head -c "$offset" "$tool" > "$work/runtime-x86_64"
+ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --runtime-file "$work/runtime-x86_64" \
+    "$appdir" "$out/scRNA-Studio-$version-x86_64.AppImage"
+
+# Reuse the same private libraries in the .deb. For example, Jammy's libicu70
+# is required by this R runtime but isn't available in Noble's repositories.
+stage="$work/deb"
+mkdir -p "$stage/opt" "$stage/usr/bin" "$stage/DEBIAN"
+mv "$appdir/usr" "$stage/opt/scrna-studio"
+ln -s ../../opt/scrna-studio/launch "$stage/usr/bin/scrna-studio"
+install -Dm644 "$assets/scrna-studio.desktop" "$stage/usr/share/applications/scrna-studio.desktop"
+icons="$stage/usr/share/icons/hicolor"
+install -Dm644 "$assets/scrna-studio.svg" "$icons/scalable/apps/scrna-studio.svg"
+for size in 256 512; do
+    install -Dm644 "$assets/scrna-studio-$size.png" "$icons/${size}x$size/apps/scrna-studio.png"
+done
+install -Dm644 "$payload/LICENSE" "$stage/usr/share/doc/scrna-studio/copyright"
+install -m644 "$payload/LICENSE" "$payload/THIRD_PARTY_LICENSES.md" "$stage/usr/share/doc/scrna-studio/"
+sed "s/^Version:.*/Version: $version/" "$assets/control" > "$stage/DEBIAN/control"
+dpkg-deb -Zzstd -z6 --root-owner-group --build "$stage" "$out/scrna-studio_${version}_amd64.deb"

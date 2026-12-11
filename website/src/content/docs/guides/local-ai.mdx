@@ -1,0 +1,85 @@
+---
+title: Offline Local AI & Biology RAG
+description: Private loopback-only Ollama assistance grounded in scRNA-seq biology, canonical Human/Mouse lineage markers, HGNC/MGI gene lookup, Seurat v6 APIs, and live project state.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every parameter tooltip card in scRNA Studio includes an **Ask local AI** link, and **Guide & Reference → Local AI Help** opens a full interactive assistant with starter prompt chips and live session tools.
+
+## Start and verify the assistant
+
+Choose **Enable local AI help** and select an installed model. With `./dev app`, Docker uses the host’s `~/.ollama/models` directory or the directory set in `OLLAMA_MODELS`. A first download requires internet access. You can then use the model offline.
+
+Start with a short question. For example, if your metadata includes a `donor` column, try **“How many cells per donor?”** For an editable script, try **“R code for cells per donor.”** Studio supplies a project summary and asks the model to clarify choices that would change the result. Check that the answer uses the intended cells and grouping.
+
+If a request times out, try again when the machine is less busy or choose a smaller model. The first request can take longer while Ollama loads the model into memory.
+
+A conversational reply only confirms that the model runs. Compare generated tables with known cell counts and check whether gate genes belong in the required, alternative or excluded list. **Append R draft to editor** leaves the code for review. Developers can [test a model on known examples](/scRNA-Studio/guides/verification/#local-model-checks).
+
+## Check whether the model uses your GPU
+
+After an answer, look for **GPU**, **CPU + GPU**, or **CPU** beside **Answer ready**. Studio displays this when Ollama reports where it loaded the model. The hardware summary at the top helps you choose a model. A detected GPU can still be busy with another application.
+
+| Desktop installer | Local AI acceleration |
+| --- | --- |
+| Windows x64, Ubuntu and Linux AppImage | Bundled CPU + Vulkan offline; optional on-demand **CUDA 13** (~670–790 MB) or **CUDA 12** (~1.03–1.05 GB) download for compatible NVIDIA GPUs |
+| macOS on Apple Silicon | Metal |
+| macOS on Intel | CPU |
+
+### On-demand NVIDIA CUDA setup (Linux & Windows)
+
+To keep desktop installers compact and usable offline, CUDA libraries are not pre-bundled in the base installer. When you first click **Enable local AI help** on a machine with an NVIDIA GPU:
+
+1. **Compatibility check:** Studio checks each GPU's compute capability and driver version via `nvidia-smi`.
+   - **CUDA 13 (preferred):** Compute capability **≥ 7.5** (Turing RTX 20-series or newer) and NVIDIA driver **≥ 580.65**.
+   - **CUDA 12 (compatible older setups):** Compute capability **≥ 5.0** with driver **≥ 550** (or **≥ 570** for Maxwell/Pascal compute capability 5.0–6.2).
+   - If neither applies (or on CPU-only machines), Studio skips the prompt and starts bundled CPU/Vulkan support immediately.
+2. **Choice & verification:** Studio shows your detected GPU, download size, and required free disk space, and lets you choose **Download and enable GPU** or **Continue with CPU** (with **Remember my choice**). Downloads run in the background while Studio remains usable, verify a pinned SHA-256 digest before extracting, and require no administrator rights, system CUDA toolkit, or `PATH` changes.
+3. **Private storage & offline reuse:** Studio assembles its private runtime in a per-user directory, leaving the AppImage, installed app files, and any separate system Ollama installation untouched:
+   - **Linux (`.deb` and `.AppImage`):** `$XDG_DATA_HOME/scRNAStudio/ollama/` (default `~/.local/share/scRNAStudio/ollama/`)
+   - **Windows x64:** `%LOCALAPPDATA%\scRNAStudio\ollama\`
+   After setup, Studio reuses these files completely offline across restarts and compatible Studio upgrades. Note that moving a standalone `.AppImage` to another computer leaves the per-user GPU folder behind on the original machine; in LAN mode, the files and GPU belong to the host machine running Studio.
+4. **Removal & troubleshooting:** AI models are stored separately (e.g., `~/.ollama/models` or `OLLAMA_MODELS`). Clicking **Remove GPU acceleration files** deletes only Studio's private CUDA runtime and switches back to CPU/Vulkan while keeping all AI models and projects intact. You can also reset a remembered CPU choice or retry setup at any time. Setting `SCRNA_STUDIO_OLLAMA` overrides both bundled and private runtimes.
+
+If a model still uses the CPU unexpectedly, check your [GPU and driver compatibility](https://docs.ollama.com/gpu), close applications using GPU memory, or try a smaller model. On Linux, if GPU detection stops working after suspend/resume, reloading `nvidia_uvm` (`sudo rmmod nvidia_uvm && sudo modprobe nvidia_uvm`) often restores it. The first request can take longer while the GPU initializes. This setting applies to Local AI Help only; guided Seurat analysis runs in R.
+
+## Review an R draft or gene gate
+
+For an explicit draft, fast mode uses a short prompt with the current dataset and one relevant reference excerpt. It skips tool calls. For questions about the data, ask a general question first or use **Deep reasoning** if your model supports it.
+
+- **“Write R code to summarize median counts by donor.”** Check that your object has a donor column. Cell metadata such as `nCount_RNA` belongs in `obj[[]]`. RNA expression comes from `LayerData()`. Leave the result table as the final expression so Studio can display it. Check the numbers against your QC results.
+- **“Draft a gate requiring CD4 and excluding CD8A.”** Load your dataset first. Studio resolves aliases and checks gene casing. If a symbol is missing, ambiguous or included and excluded in the same gate, revise the request. For example, CD20 and MS4A1 can resolve to the same gene. **Fill population gene rules** copies a valid draft into the form. Review the logic before counting cells.
+
+Studio checks the first fenced R block for syntax errors, older Seurat slot access and use of `%>%`. The checks do not execute code or verify its results. A fresh R Code session loads Seurat. If your script uses `%>%`, check that it loads `magrittr` or `dplyr` first. Ask for base R if you prefer to avoid those dependencies.
+
+## Privacy-First Architecture
+
+- **Loopback only:** scRNA Studio runs Ollama exclusively on `127.0.0.1:<random-port>` with `OLLAMA_NO_CLOUD=1` and `OLLAMA_ORIGINS=""`.
+- **Local inference.** Studio sends prompts and selected project context to the local Ollama server. Review any generated code before running it, since R scripts can access files and the network.
+- **Hardware-aware model recommendations:** Automatically detects CPU cores, system RAM, Apple Silicon unified memory, or NVIDIA GPU VRAM (including multi-GPU workstations) to recommend models that fit comfortably on your machine.
+
+## What Is Inside the Offline RAG Knowledge Base?
+
+scRNA Studio bundles an offline BM25 + optional local-embedding retrieval index (`analysis/inst/extdata/ai-kb.rds`) covering **90+ curated chunks across 7 knowledge domains** — with intent-aware boosting so coding questions prioritize Seurat/R references while biological questions prioritize scRNA-seq biology and marker panels:
+
+| Source Domain | What It Covers |
+| --- | --- |
+| **`biology`** | scRNA-seq fundamentals: UMI vs. read counts, 10x droplet vs. plate/full-length protocols, `LogNormalize` vs. `SCTransform`, QC heuristics by tissue, dropout vs. true absence, doublets & ambient RNA, batch correction vs. biological variation, PCA/Louvain/Leiden/UMAP intuition, and cell-cycle regression |
+| **`markers`** | Canonical Human (`CD3D`, `MS4A1`, `LYZ`) and Mouse (`Cd3d`, `Ms4a1`, `Lyz2`) lineage marker panels across T/NK/B/plasma/myeloid/monocyte/DC/erythroid/platelet/endothelial/epithelial/fibroblast/CNS lineages, plus technical confounder signatures (dissociation stress, ambient RNA, hemoglobin, sex-chromosome genes) |
+| **`api`** | Complete documentation for all exported `scRNAStudio` R functions |
+| **`seurat`** | Seurat v6 / `Assay5` layer APIs (`LayerData()`, `JoinLayers()`), `FindMarkers` + `presto`, clustering, and CCA integration |
+| **`script`** | Canonical editable R scripts (including pure-`ggplot2` Dot Plot and cell plot scripts) |
+| **`guide` & `faq`** | Bench-to-UMAP onboarding handbook and troubleshooting Q&A |
+
+## Offline HGNC / MGI Gene Name & Alias Lookup
+
+Even before you load a dataset — or whenever you ask about a gene symbol or CD protein name like `CD62L`, `SELL`, `FOXP3`, or `Ms4a1` — scRNA Studio queries its bundled offline **HGNC / MGI gene alias table** (`describe_gene_symbols()`):
+
+- Resolves protein/CD aliases (e.g., `CD62L → SELL`, `B220 → PTPRC`, `CD16 → FCGR3A`)
+- Returns official HGNC Human and MGI Mouse orthologs plus full official gene names
+- Cross-checks every gene against your active dataset's count matrix to flag missing genes for review
+
+<Aside type="tip" title="Live session tools & vision support">
+  When using tool-capable or multimodal Ollama models (such as `qwen3.5:4b`, `gemma4:e4b`, or `qwen3-coder:30b`), the assistant can inspect your active QC distribution, top cluster markers, or attached QC/UMAP screenshots on demand — and suggest editable R scripts or population gates with one-click handoff back into the GUI.
+</Aside>

@@ -1,0 +1,122 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+image=scrna-studio-dev
+action=${1:-}
+case "$action" in
+    build|test|benchmark|benchmark-integration|eval|app|r) shift ;;
+    *)
+        printf '%s\n' 'Usage: ./dev build | test | benchmark | benchmark-integration H5 | eval MODEL | app [port] [--lan] | r [Rscript arguments]' >&2
+        exit 2
+        ;;
+esac
+
+if [ "$action" = eval ] && { [ "$#" -ne 1 ] || [ -z "${1:-}" ]; }; then
+    printf '%s\n' 'Usage: ./dev eval MODEL (choose an installed local model)' >&2
+    exit 2
+fi
+
+if [ "$action" = benchmark-integration ]; then
+    if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+        printf "%s\n" "Supply the filtered PBMC 1k v3 H5 matrix." >&2
+        exit 2
+    fi
+    reference=$(realpath -- "$1")
+fi
+
+if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+    printf '%s\n' 'Start Docker Engine or Docker Desktop and make Docker available to your user, then retry.' >&2
+    exit 1
+fi
+
+cuda=0
+if [ -e /dev/nvidia0 ]; then cuda=1; fi
+docker build --build-arg "OLLAMA_CUDA=$cuda" --tag "$image" "$root"
+[ "$action" != build ] || exit 0
+
+run() {
+    if [ "$action" = eval ]; then
+        # Model-generated R runs here. Expose only the code and demo it needs.
+        set -- --network none \
+            --mount "type=bind,src=$root/demo/pbmc3k,dst=/workspace/demo/pbmc3k,readonly" \
+            --mount "type=bind,src=$root/ui,dst=/workspace/ui,readonly" \
+            --mount "type=bind,src=$root/tools/eval-local-ai.R,dst=/workspace/eval.R,readonly" "$@"
+    else
+        set -- --mount "type=bind,src=$root,dst=/workspace" "$@"
+    fi
+    docker run --rm --init --user "$(id -u):$(id -g)" \
+        --env XDG_CACHE_HOME=/tmp/scrna-studio-cache "$@"
+}
+
+# Persist weights across --rm containers without sharing Ollama keys or history.
+run_with_ollama() {
+    models=${OLLAMA_MODELS:-"$HOME/.ollama/models"}
+    mkdir -p -- "$models"
+    models=$(CDPATH= cd -- "$models" && pwd -P)
+    if [ "$cuda" = 1 ] && docker run --rm --gpus all "$image" true >/dev/null 2>&1; then
+        set -- --gpus all "$@"
+    fi
+    mode=
+    if [ "$action" = eval ]; then mode=,readonly; fi
+    run --mount "type=bind,src=$models,dst=/ollama-models$mode" \
+        --env OLLAMA_MODELS=/ollama-models --env OLLAMA_NOPRUNE=1 --env OLLAMA_NO_CLOUD=1 "$@"
+}
+
+case "$action" in
+    test) run --network none "$image" Rscript --vanilla tests/smoke.R ;;
+    eval) run_with_ollama "$image" Rscript --vanilla eval.R --model "$1" ;;
+    benchmark) run --network none "$image" Rscript --vanilla tests/pbmc3k.R ;;
+    benchmark-integration)
+        run --network none --mount "type=bind,src=$reference,dst=/tmp/reference.h5,readonly" \
+            "$image" Rscript --vanilla tests/pbmc-integration.R /tmp/reference.h5
+        ;;
+    app)
+        port=3838
+        bind=${SCRNA_STUDIO_BIND:-127.0.0.1}
+        for arg in "$@"; do
+            case "$arg" in
+                --lan) bind=0.0.0.0 ;;
+                *[!0-9]*|"")
+                    printf 'Unknown app argument: %s\nUsage: ./dev app [port] [--lan]\n' "$arg" >&2
+                    exit 2
+                    ;;
+                *) port=$arg ;;
+            esac
+        done
+        if [ "$bind" = 0.0.0.0 ]; then
+            printf 'scRNA Studio will be available on the local network (port %s):\n' "$port"
+            printf '  Local: http://127.0.0.1:%s\n' "$port"
+            ips=''
+            if command -v hostname >/dev/null 2>&1 && hostname -I >/dev/null 2>&1; then
+                ips=$(hostname -I 2>/dev/null || true)
+            elif command -v ip >/dev/null 2>&1; then
+                ips=$(ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1 || true)
+            elif command -v ifconfig >/dev/null 2>&1; then
+                ips=$(ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2}' || true)
+            fi
+            found_lan=0
+            for ip in $ips; do
+                case "$ip" in
+                    ""|127.*|*:*) ;;
+                    *)
+                        printf '  LAN:   http://%s:%s\n' "$ip" "$port"
+                        found_lan=1
+                        ;;
+                esac
+            done
+            if [ "$found_lan" -eq 0 ]; then
+                printf '  LAN:   http://<this-machine-ip>:%s\n' "$port"
+            fi
+            printf '%s\n' 'Note: Anyone on your local network (as permitted by your firewall) can connect while the server is running.'
+        else
+            printf 'scRNA Studio will be available at http://127.0.0.1:%s\n' "$port"
+        fi
+        printf '%s\n' 'Ollama is included. Select Enable local AI help in Guide & Reference > Local AI Help.'
+        run_with_ollama --env SCRNA_STUDIO_CONTAINER=1 --env SCRNA_STUDIO_HOST=0.0.0.0 \
+            --env SCRNA_STUDIO_DOCKER_BIND="$bind" --env SCRNA_STUDIO_HOST_PORT="$port" \
+            --publish "$bind:$port:3838" \
+            "$image" Rscript --vanilla run-app.R
+        ;;
+    r) run_with_ollama "$image" Rscript --vanilla "$@" ;;
+esac

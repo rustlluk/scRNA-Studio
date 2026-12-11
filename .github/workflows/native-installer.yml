@@ -1,0 +1,100 @@
+name: Build and verify a native installer
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        required: true
+      target:
+        type: string
+        required: true
+      package:
+        type: string
+        required: true
+      cuda_archives:
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build installer
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/windows/build.ps1
+      - name: Build macOS installer
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash packaging/macos/build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-${{ inputs.target }}
+          path: dist/${{ inputs.package }}
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+      - if: inputs.cuda_archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-${{ inputs.target }}-cuda
+          path: dist/scrna-studio-ollama-*-windows-x64-cuda*.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  verify:
+    name: Install and verify on a fresh runner
+    needs: build
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-${{ inputs.target }}
+          path: dist
+      - if: inputs.cuda_archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-${{ inputs.target }}-cuda
+          path: dist
+      - name: Verify the installed Windows runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/windows/verify.ps1
+      - name: Verify the installed macOS runtime
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          INSTALLER_FILE: ${{ inputs.package }}
+        run: |
+          sudo installer -pkg "dist/$INSTALLER_FILE" -target /
+          env R_LIBS_USER=/dev/null R_PROFILE_USER=/dev/null \
+            "/Applications/scRNA Studio.app/Contents/MacOS/scRNAStudio" --smoke "$PWD/packaging/smoke.R"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scrna-studio-${{ inputs.target }}
+          path: dist/${{ inputs.package }}
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+      - if: inputs.cuda_archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scrna-studio-${{ inputs.target }}-cuda
+          path: dist/scrna-studio-ollama-*-windows-x64-cuda*.zip
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
