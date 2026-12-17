@@ -31,7 +31,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./packaging/windows/build.ps1
-      - name: Build macOS installer
+      - name: Build macOS disk image
         if: runner.os == 'macOS'
         shell: bash
         run: bash packaging/macos/build
@@ -70,19 +70,21 @@ jobs:
         with:
           name: candidate-${{ inputs.target }}-cuda
           path: dist
-      - name: Verify the installed Windows runtime
+      - name: Install desktop test dependencies
+        run: npm --prefix tests/browser ci
+      - name: Verify the installed Windows runtime and desktop window
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          STUDIO_TEST_DESKTOP: '1'
         run: ./packaging/windows/verify.ps1
-      - name: Verify the installed macOS runtime
+      - name: Copy the Mac app from the DMG and verify after ejecting
         if: runner.os == 'macOS'
         shell: bash
         env:
           INSTALLER_FILE: ${{ inputs.package }}
-        run: |
-          sudo installer -pkg "dist/$INSTALLER_FILE" -target /
-          env R_LIBS_USER=/dev/null R_PROFILE_USER=/dev/null \
-            "/Applications/scRNA Studio.app/Contents/MacOS/scRNAStudio" --smoke "$PWD/packaging/smoke.R"
+          STUDIO_TEST_DESKTOP: '1'
+        run: bash packaging/macos/verify "dist/$INSTALLER_FILE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scrna-studio-${{ inputs.target }}

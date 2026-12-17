@@ -5,6 +5,8 @@ description: Complete step-by-step non-coding handbook for analyzing single-cell
 
 This handbook mirrors the **16-slide onboarding deck** and **printable handout** built directly into scRNA Studio (**Home → Onboarding slides / Printable handout**).
 
+Open **scRNA Studio** and follow the steps below in the desktop window. The same steps work in a browser if you [connect to a workstation](/scRNA-Studio/getting-started/installation/#workstation-lan-mode).
+
 ## 1. Pre-Flight File Checklist
 
 Before opening a project, gather what you have:
@@ -85,6 +87,8 @@ When technical batches, donors, or plates split cell types on UMAP—or when map
 For a repeat run, keep the same cell order, matrices, QC settings, anchor method, dimensions and **Random seed** (default `42`). Compare cell IDs, clusters and coordinates in the same software environment. See the [repeatability check](/scRNA-Studio/guides/verification/#integration-repeatability).
 
 ## 8. Saving Work & Transitioning to R
+
+The desktop app and browser each have their own session. Use **Ctrl+S** (**Cmd+S** on Mac) in the window or **Save project** in the browser. Browser downloads go to the device you are browsing from. To open a saved project remotely, make the file available on the workstation, then choose **Resume a project**.
 
 - **Save project (`.rds`):** Captures raw counts, metadata, annotation history, QC profiles, cell filters, clustering, markers, cluster labels, integration state, and plot settings in one portable file.
 - **Edit as R / R Code:** Inspect and customize transparent `Seurat` and pure-`ggplot2` scripts in a persistent local R session (`obj`, `counts`, `metadata`), and save modified `obj` states as GUI-explorable checkpoints.

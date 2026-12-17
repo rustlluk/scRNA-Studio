@@ -8,8 +8,8 @@ const site = 'http://localhost/scRNA-Studio/';
 const releases = 'https://github.com/rustlluk/scRNA-Studio/releases';
 const assets = [
     'scrna-studio-2.3.4-windows-x64.exe',
-    'scrna-studio-2.3.4-macos-arm64.pkg',
-    'scrna-studio-2.3.4-macos-x86_64.pkg',
+    'scrna-studio-2.3.4-macos-arm64.dmg',
+    'scrna-studio-2.3.4-macos-x86_64.dmg',
     'scrna-studio_2.3.4_amd64.deb',
     'scRNA-Studio-2.3.4-x86_64.AppImage',
     'SHA256SUMS.txt',
@@ -20,6 +20,7 @@ async function checkDownloads(page) {
     assert.equal(await page.locator('.studio-downloads .studio-beta-label').innerText(), 'Beta');
     const cards = page.locator('.studio-dl-card');
     assert.equal(await cards.filter({ hasText: 'macOS 14+' }).count(), 2);
+    assert.equal(await cards.filter({ hasText: 'Download .dmg' }).count(), 2);
     assert.equal(await cards.filter({ hasText: '22.04 / 24.04' }).count(), 1);
     assert.deepEqual(await cards.evaluateAll(links => links.map(link => link.href)),
         assets.slice(0, 5).map(asset => asset.browser_download_url));
@@ -117,16 +118,40 @@ async function main() {
         await page.getByText('How to install unsigned builds').click();
         await page.locator('#desktop-installers').waitFor();
         await checkDownloads(page);
+        const intro = await page.locator('#how-studio-opens').evaluate(heading => {
+            const tabs = document.querySelector('[role=tablist]');
+            const section = document.createRange();
+            section.setStartAfter(heading);
+            section.setEndBefore(tabs);
+            return section.toString();
+        });
+        assert.match(intro, /opens in its own desktop window/);
+        assert.match(intro, /work offline/);
+        assert.doesNotMatch(intro, /browser|preview/i);
+        const instructions = page.getByRole('tabpanel').filter({visible: true});
+        assert.match(await instructions.innerText(), /Start → scRNA Studio or use the desktop shortcut/);
         await page.getByText('Run anyway', { exact: true }).waitFor();
         await page.getByRole('tab', { name: /macOS/ }).click();
+        await page.getByText(/drag scRNA Studio\.app to the Applications/i).waitFor();
         await page.getByText('Open Anyway', { exact: true }).waitFor();
         await page.getByText(/Studio requires macOS 14/).waitFor();
+        assert.match(await instructions.innerText(), /open scRNA Studio from Applications/);
         await page.getByRole('tab', { name: /Ubuntu/ }).click();
         await page.getByText(/Both packages target Ubuntu 22.04 and 24.04/).waitFor();
+        assert.match(await instructions.innerText(), /from Applications or run scrna-studio\./);
+        assert.doesNotMatch(await instructions.innerText(), /--window|preview/i);
+        await page.locator('#optional-browser-access').waitFor();
+        await page.getByText('File → Start web app', { exact: true }).first().waitFor();
+        await page.getByText(/Open the browser directly if/).click();
+        await page.getByText('scrna-studio --browser', { exact: true }).waitFor();
+        assert.match(await page.locator('main').innerText(), /Start → scRNA Studio \(Browser\)/);
         await page.getByText('Check the SHA-256 hash', { exact: true }).click();
         await page.locator('#installer-checks').waitFor();
         assert.equal(page.url(), site + 'guides/verification/#installer-checks');
         assert.match(await page.locator('main').innerText(), /\.\/dev eval qwen3\.5:4b/);
+        await page.goto(site + 'guides/faq/');
+        await page.getByRole('heading', { name: /Which computers can run the desktop app/ }).waitFor();
+        assert.match(await page.locator('main').innerText(), /open the desktop window by default/);
         await page.goto(site + 'guides/analysis-handbook/');
         await page.getByText('Review the draft', { exact: true }).click();
         await page.locator('#review-an-r-draft-or-gene-gate').waitFor();

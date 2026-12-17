@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'">
+<title>scRNA Studio</title>
+<style>
+:root { color-scheme: light dark; background: #f6f7fb; color: #20233b; font: 16px system-ui, sans-serif }
+body { display: grid; place-items: center; margin: 0; height: 100vh; text-align: center }
+h1 { margin: 16px 0 8px; font-size: 26px; letter-spacing: -.03em }
+p { margin: 0 0 20px; opacity: .8 }
+progress { accent-color: #5946ce; width: 240px; height: 8px }
+@media (prefers-color-scheme: dark) { :root { background: #151624; color: #f0effb } }
+</style>
+</head>
+<body><main role="status">
+<img src="../www/favicon.svg" width="82" height="82" alt="">
+<h1>scRNA Studio</h1>
+<p>Starting R and preparing your workspace…</p>
+<progress aria-label="Starting Studio"></progress>
+</main></body>
+</html>

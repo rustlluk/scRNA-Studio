@@ -1,4 +1,9 @@
 lock <- jsonlite::read_json("../renv.lock")
+desktop_binary <- switch(Sys.info()[["sysname"]],
+    Windows = "electron.exe", Darwin = "Electron.app/Contents/MacOS/Electron", Linux = "electron")
+stopifnot(file.exists(file.path("../electron", desktop_binary)),
+          all(file.exists(file.path("desktop", c("main.cjs", "preload.cjs", "runtime.cjs", "package.json", "start.html")))),
+          !dir.exists("desktop/node_modules"))
 root <- normalizePath("../runtime", winslash = "/", mustWork = TRUE)
 home_path <- normalizePath(R.home(), winslash = "/", mustWork = TRUE)
 stopifnot(as.character(getRversion()) == lock$R$Version,

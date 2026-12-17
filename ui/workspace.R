@@ -34,6 +34,10 @@ studio_home <- function() {
                              class = "btn-primary")),
             tags$canvas(class = "studio-hero-plot", "aria-hidden" = "true")),
         tags$div(class = "studio-start-grid",
+            if (studio_window()) tags$button(id = "resume_home", type = "button", class = "studio-start-card",
+                tags$span(class = "studio-feature-icon", studio_icon("folder-open")),
+                tags$span(tags$strong("Resume a project"), tags$small("Open a saved .rds file on this computer.")),
+                studio_icon("arrow-right")) else
             studio_link(tagList(tags$span(class = "studio-feature-icon", studio_icon("folder-open")),
                                 tags$span(tags$strong("Resume a project"), tags$small("Restore a saved scRNA Studio workspace.")),
                                 studio_icon("arrow-right")), "data", "#open-data", "studio-start-card"),
@@ -57,6 +61,10 @@ studio_help_ui <- function() {
     ordered_groups <- unique(c(intersect(workflow_order, param_workflows), setdiff(param_workflows, workflow_order)))
 
     faq_items <- list(
+        list(
+            q = "Do I need a web browser to use Studio?",
+            a = "No. The installed app opens in its own desktop window on Windows, macOS and Linux. File → Start web app opens a separate browser tab if you want one. An address starting with 127.0.0.1 points to your computer. To switch sessions, save your project as an .rds file and choose Resume a project in the other window."
+        ),
         list(
             q = "Why are my gene symbols marked 'Unavailable' or returning 0%?",
             a = "Gene symbols are case-sensitive in count matrices. Human symbols are typically uppercase (CD3D, MS4A1), while Mouse symbols are title-case (Cd3d, Ms4a1). Use the autocomplete dropdown or click 'Use matching gene symbols' when a case-mismatch warning appears."
@@ -358,11 +366,10 @@ studio_ui <- function() {
                 tags$span(class = "studio-r-spinner", "aria-hidden" = "true"),
                 tags$div(class = "studio-r-busy-copy",
                     tags$div(class = "studio-r-busy-head",
-                        tags$strong(id = "studio-r-busy-title", "R is working — generating outputs…"),
+                        tags$strong(id = "studio-r-busy-title", "Loading…"),
                         tags$span(id = "studio-r-busy-elapsed", class = "studio-r-busy-elapsed", "0s")
                     ),
-                    tags$p(id = "studio-r-busy-detail", class = "studio-r-busy-detail",
-                           "Please wait while R computes your data, tables, and plots.")
+                    tags$p(id = "studio-r-busy-detail", class = "studio-r-busy-detail", hidden = NA)
                 )
             ),
             tags$div(class = "studio-r-busy-track", "aria-hidden" = "true",

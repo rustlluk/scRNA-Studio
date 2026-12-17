@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+image=${1:?Usage: bash packaging/macos/verify path/to/installer.dmg}
+stage=$(mktemp -d)
+mount="$stage/mount"
+app="$stage/Test Applications/scRNA Studio.app"
+attached=false
+cleanup() {
+    if [[ $attached == true ]]; then
+        hdiutil detach "$mount" || return 1
+    fi
+    rm -rf "$stage"
+}
+trap cleanup EXIT
+
+mkdir -p "$mount" "$(dirname "$app")"
+hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$image"
+attached=true
+test "$(readlink "$mount/Applications")" = /Applications
+ditto "$mount/scRNA Studio.app" "$app"
+hdiutil detach "$mount"
+attached=false
+
+# Run the copied app without the disk image, a fixed install path or a host R.
+codesign --verify --strict "$app"
+env R_LIBS_USER=/dev/null R_PROFILE_USER=/dev/null \
+    "$app/Contents/MacOS/scRNAStudio" --smoke "$PWD/packaging/smoke.R"
+if [[ ${STUDIO_TEST_DESKTOP:-} == 1 ]]; then
+    STUDIO_ELECTRON="$app/Contents/Resources/electron/Electron.app/Contents/MacOS/Electron" \
+    STUDIO_DESKTOP="$app/Contents/Resources/app/desktop" \
+        node tests/browser/desktop.cjs
+fi

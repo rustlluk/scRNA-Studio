@@ -13,6 +13,7 @@ case "$1" in
         ;;
     deb)
         dpkg -i /out/*.deb
+        ldd /opt/scrna-studio/electron/electron | awk '/not found/ {print; missing=1} END {exit missing}'
         useradd --create-home studio
         command=(scrna-studio)
         user=studio

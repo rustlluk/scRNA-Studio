@@ -38,6 +38,8 @@ try {
     & $r CMD INSTALL "--library=$env:R_LIBS_USER" analysis
     Assert-Success 'Installing scRNAStudio' $LASTEXITCODE
     Copy-Item app.R, run-app.R, ui, www, demo -Destination "$payload/app" -Recurse
+    & python packaging/bundle-desktop.py $payload
+    Assert-Success 'Bundling the desktop application' $LASTEXITCODE
     Copy-Item renv.lock, LICENSE, THIRD_PARTY_LICENSES.md, packaging/windows/launch.cmd, packaging/windows/scrna-studio.ico -Destination $payload
 
     $ollamaArchive = Join-Path $stage 'ollama-windows-amd64.zip'

@@ -15,3 +15,8 @@
 !demo/**
 !packaging/
 !packaging/**
+!desktop/
+!desktop/*.cjs
+!desktop/package.json
+!desktop/start.html
+desktop/node_modules/

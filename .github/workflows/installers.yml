@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   metadata:
-    name: Check release version
+    name: Check release version and launchers
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.ver.outputs.version }}
@@ -18,6 +18,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: node tests/browser/launchers.cjs
+      - run: python3 tests/macos-relocate.py
       - id: ver
         run: |
           version=$(sed -n 's/^Version:[[:space:]]*//p' analysis/DESCRIPTION | tr -d '\r')
@@ -40,6 +42,15 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --platform linux/amd64 --file packaging/linux/Dockerfile --output type=local,dest=dist .
+      - name: Exercise the packaged desktop and independent browser sessions
+        run: |
+          dpkg-deb -x dist/*.deb "$RUNNER_TEMP/studio"
+          export STUDIO_ELECTRON="$RUNNER_TEMP/studio/opt/scrna-studio/electron/electron"
+          export STUDIO_DESKTOP="$RUNNER_TEMP/studio/opt/scrna-studio/app/desktop"
+          cd tests/browser
+          npm ci
+          npx playwright-core install --with-deps --only-shell chromium
+          xvfb-run -a npm run test:desktop
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scrna-studio-ubuntu-22.04-amd64
@@ -75,11 +86,11 @@ jobs:
             cuda_archives: true
           - runner: macos-15
             target: macos-arm64
-            package: scrna-studio-${{ needs.metadata.outputs.version }}-macos-arm64.pkg
+            package: scrna-studio-${{ needs.metadata.outputs.version }}-macos-arm64.dmg
             cuda_archives: false
           - runner: macos-15-intel
             target: macos-x86_64
-            package: scrna-studio-${{ needs.metadata.outputs.version }}-macos-x86_64.pkg
+            package: scrna-studio-${{ needs.metadata.outputs.version }}-macos-x86_64.dmg
             cuda_archives: false
     uses: ./.github/workflows/native-installer.yml
     with:
@@ -114,8 +125,8 @@ jobs:
           cd release-artifacts
           expected=(
             "scrna-studio-${VERSION}-windows-x64.exe"
-            "scrna-studio-${VERSION}-macos-arm64.pkg"
-            "scrna-studio-${VERSION}-macos-x86_64.pkg"
+            "scrna-studio-${VERSION}-macos-arm64.dmg"
+            "scrna-studio-${VERSION}-macos-x86_64.dmg"
             "scrna-studio_${VERSION}_amd64.deb"
             "scRNA-Studio-${VERSION}-x86_64.AppImage"
             "scrna-studio-ollama-${OLLAMA_VERSION}-linux-x86_64-cuda12.tar.gz"

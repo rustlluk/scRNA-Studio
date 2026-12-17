@@ -422,12 +422,12 @@ body.is-handout .overview-grid { display: none !important; }
             </div>
             <div class="grid-2">
                 <div class="card accent">
-                    <h3>100% Local &amp; Private</h3>
-                    <p>All counts, metadata, and optional <strong>Local AI Help</strong> (Ollama) run locally with zero cloud uploads.</p>
+                    <h3>Opening Studio</h3>
+                    <p>Studio opens in its own desktop window and works offline. To use the same tools in a browser tab, choose <strong>File → Start web app</strong>.</p>
                 </div>
                 <div class="card">
                     <h3>Workstation to Laptop (LAN)</h3>
-                    <p>Enable LAN only on a trusted network. Anyone who can reach Studio can browse files and run R code without signing in.</p>
+                    <p>Leave <strong>Local only</strong> selected unless connecting from another computer. Use LAN only on a trusted network. Anyone with access can browse files and run R without signing in.</p>
                 </div>
             </div>
         </div>
@@ -516,7 +516,7 @@ body.is-handout .overview-grid { display: none !important; }
         </div>
         <div class="slide-body">
             <h2>Step 1A — Load Your Count Matrix</h2>
-            <p class="lead">Open <strong>1. Data &amp; Well Assignment</strong> and inspect <strong>Overview &amp; Barcodes</strong> immediately after loading.</p>
+            <p class="lead">Open <strong>1. Data &amp; Metadata</strong>. Choose a file or folder on desktop. Browser sessions browse the workstation’s files.</p>
             <ol>
                 <li>Click <strong>Load data</strong> to import raw counts, or <strong>Resume a project</strong> to reopen a saved <code>.rds</code> checkpoint.</li>
                 <li>Check the top summary strip: <strong>Cells</strong>, <strong>Genes</strong>, <strong>Samples</strong>, and <strong>Detected species casing</strong> (<code>Human (MT-)</code> vs. <code>Mouse (mt-)</code>).</li>
@@ -813,7 +813,7 @@ body.is-handout .overview-grid { display: none !important; }
         </div>
         <div class="slide-body">
             <h2>Saving Work, Reproducibility &amp; Offline Help</h2>
-            <p class="lead">Preserve every decision and move smoothly between GUI exploration and scripted R.</p>
+            <p class="lead">Save before changing sessions or network settings. Use Ctrl+S or Cmd+S on desktop. In a browser, move the downloaded file to the workstation before reopening it there.</p>
             <div class="grid-3">
                 <div class="card">
                     <h3>Project Checkpoints (<code>.rds</code>)</h3>
@@ -874,6 +874,7 @@ body.is-handout .overview-grid { display: none !important; }
                     <li>Open <strong>4. Clustering &amp; Markers</strong>, run <code>10 PCs</code> and <code>resolution 0.5</code>.</li>
                     <li>Inspect <strong>PCA &amp; Elbow Diagnostics</strong>, then open <strong>Marker Genes</strong> and select <strong>Compare each cluster with all remaining cells</strong> and click <strong>Find markers</strong>.</li>
                     <li>Click rows and open <strong>Annotate Clusters</strong> to label T (<code>CD3D</code>), B (<code>MS4A1</code>), NK (<code>NKG7</code>), and Monocyte (<code>LYZ</code>) clusters, build a <strong>Dot Plot</strong>, and click <strong>Edit as R</strong>.</li>
+                    <li>Save the project, resume it in the other interface and verify the retained cells and labels.</li>
                 </ol>
             </div>
         </div>

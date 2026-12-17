@@ -55,10 +55,10 @@
     setTimeout(dismissSplash, 8000);
 })();
 
-// Global prominent "R is working" banner for synchronous Shiny work and background R jobs
+// Shared loading banner for Shiny updates and background R jobs
 (function () {
     let shinyBusy = false;
-    let bgJob = { active: false, title: "", detail: "" };
+    let bgJob = null;
     let showTimer = null;
     let tickTimer = null;
     let startedAt = null;
@@ -88,19 +88,10 @@
         const titleEl = document.getElementById("studio-r-busy-title");
         const detailEl = document.getElementById("studio-r-busy-detail");
         if (!titleEl || !detailEl) return;
-        if (bgJob.active) {
-            titleEl.textContent = bgJob.title || "R is running analysis…";
-            detailEl.textContent = bgJob.detail || "Computing in R — results will appear automatically when ready.";
-            return;
-        }
-        const renderingPlot = Boolean(document.querySelector(".shiny-plot-output.recalculating, .shiny-image-output.recalculating"));
-        if (renderingPlot) {
-            titleEl.textContent = "R is generating plots & figures…";
-            detailEl.textContent = "Rendering updated figures in R. They will appear automatically when ready.";
-        } else {
-            titleEl.textContent = "R is working — generating outputs…";
-            detailEl.textContent = "Computing in R. Plots, tables, and results will update automatically when ready.";
-        }
+        // Hidden tabs can have pending plots. Only the server knows which job is running.
+        titleEl.textContent = bgJob?.title || "Loading…";
+        detailEl.textContent = bgJob?.detail || "";
+        detailEl.hidden = !bgJob?.detail;
     }
 
     function showBanner() {
@@ -112,12 +103,7 @@
             visible = true;
             startedAt = Date.now();
             updateElapsed();
-            if (!tickTimer) {
-                tickTimer = setInterval(() => {
-                    updateElapsed();
-                    if (!bgJob.active && shinyBusy) applyText();
-                }, 1000);
-            }
+            tickTimer = setInterval(updateElapsed, 1000);
         }
         banner.hidden = false;
         if (bar) bar.hidden = false;
@@ -141,7 +127,7 @@
     }
 
     function syncState() {
-        if (bgJob.active) {
+        if (bgJob) {
             if (showTimer) {
                 clearTimeout(showTimer);
                 showTimer = null;
@@ -155,7 +141,7 @@
             } else if (!showTimer) {
                 showTimer = setTimeout(() => {
                     showTimer = null;
-                    if (shinyBusy || bgJob.active) showBanner();
+                    if (shinyBusy || bgJob) showBanner();
                 }, 220);
             }
             return;
@@ -176,15 +162,7 @@
     const registerBusyHandler = () => {
         if (!window.Shiny || typeof Shiny.addCustomMessageHandler !== "function") return;
         Shiny.addCustomMessageHandler("studio_r_busy", (msg) => {
-            if (msg && msg.active) {
-                bgJob = {
-                    active: true,
-                    title: String(msg.title || "R is running analysis…"),
-                    detail: String(msg.detail || "Computing in R — results will appear automatically when ready.")
-                };
-            } else {
-                bgJob = { active: false, title: "", detail: "" };
-            }
+            bgJob = msg?.active ? msg : null;
             syncState();
         });
     };
@@ -195,7 +173,7 @@
             $(document).on("shiny:idle", onShinyIdle);
             $(document).on("shiny:disconnected", () => {
                 shinyBusy = false;
-                bgJob = { active: false, title: "", detail: "" };
+                bgJob = null;
                 hideBanner();
             });
         }

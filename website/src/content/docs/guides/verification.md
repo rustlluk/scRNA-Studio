@@ -15,6 +15,10 @@ Run these commands from the repository root with Docker running. The initial bui
 
 The smoke suite checks the locked runtime, synthetic inputs and Shiny modules. The PBMC 3k benchmark compares the analysis with direct Seurat calls. The offline AI checks exercise retrieval, gene lookup and predefined scripts. They do not measure a model's answers.
 
+## Desktop launch checks
+
+Launch **scRNA Studio** offline with a saved web LAN preference. Verify the desktop window opens directly and says **Local only**. Save the PBMC project after QC, choose **File → Start web app**, reopen it in the browser and compare retained cells. Close the window and confirm the web session still responds. Stop it with **Quit**. Follow the [clean-machine checklist](https://github.com/rustlluk/scRNA-Studio/blob/main/packaging/ACCEPTANCE.md) for installer and network checks.
+
 ## Integration repeatability
 
 Download the public [10x PBMC 1k v3 filtered matrix](https://cf.10xgenomics.com/samples/cell-exp/3.0.0/pbmc_1k_v3/pbmc_1k_v3_filtered_feature_bc_matrix.h5) and pass its location to the benchmark.
@@ -99,13 +103,15 @@ Compare the SHA-256 hash of the installer with the line for its filename in `SHA
 
 | System | Command to run in the download folder |
 | --- | --- |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\scrna-studio-0.1.0-windows-x64.exe` |
-| macOS | `shasum -a 256 scrna-studio-0.1.0-macos-arm64.pkg` |
-| Linux | `sha256sum scrna-studio_0.1.0_amd64.deb` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\scrna-studio-0.2.0-windows-x64.exe` |
+| macOS (Apple Silicon) | `shasum -a 256 scrna-studio-0.2.0-macos-arm64.dmg` |
+| macOS (Intel) | `shasum -a 256 scrna-studio-0.2.0-macos-x86_64.dmg` |
+| Ubuntu | `sha256sum scrna-studio_0.2.0_amd64.deb` |
+| Linux AppImage | `sha256sum scRNA-Studio-0.2.0-x86_64.AppImage` |
 
 Substitute the downloaded filename. Stop if the hash differs. See [installation and unsigned build instructions](/scRNA-Studio/getting-started/installation/#desktop-installers) for the next steps.
 
-The workflow checks five nonempty, version-matched installers (Windows x64, macOS Apple Silicon and Intel, Ubuntu x64, and Linux AppImage) plus the four optional Linux and Windows CUDA 12/13 archives, and records all nine digests in `SHA256SUMS.txt`. Both Linux packages are built on Ubuntu 22.04. Each must start the bundled runtime, verify its embedded `cuda-manifest.json` against the matching CUDA archives, and pass offline checks on Ubuntu 22.04 and 24.04. The macOS installers target 14.0 and run their checks on macOS 15. A manual run checks the artifacts without publishing. Only a matching version tag pushed to the repository triggers publication. The clean-machine usability pilot is a separate manual check.
+The workflow checks five nonempty, version-matched installers (Windows x64, macOS Apple Silicon and Intel, Ubuntu x64, and Linux AppImage) plus the four optional Linux and Windows CUDA 12/13 archives, and records all nine digests in `SHA256SUMS.txt`. Both Linux packages are built on Ubuntu 22.04. Each must start the bundled runtime, verify its embedded `cuda-manifest.json` against the matching CUDA archives, and pass offline checks on Ubuntu 22.04 and 24.04. The Mac apps target macOS 14 or newer. On macOS 15, the workflow copies each app from its DMG, ejects the image and tests the copy. A manual run checks the artifacts without publishing. Only a matching version tag pushed to the repository triggers publication. The clean-machine usability pilot is a separate manual check.
 
 ### Local AI acceleration
 

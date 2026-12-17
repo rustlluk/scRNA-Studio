@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "node smoke.cjs",
+    "test:desktop": "node desktop.cjs",
     "test:site": "node site.cjs"
   },
   "devDependencies": {

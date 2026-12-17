@@ -53,6 +53,11 @@ COPY app.R run-app.R /opt/scrna-studio/app/
 COPY ui /opt/scrna-studio/app/ui
 COPY www /opt/scrna-studio/app/www
 COPY demo /opt/scrna-studio/app/demo
+COPY desktop /build/desktop
+COPY packaging/bundle-desktop.py /build/packaging/bundle-desktop.py
+RUN apt-get update && apt-get install -y --no-install-recommends python3 unzip \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 packaging/bundle-desktop.py /opt/scrna-studio
 COPY --chmod=755 packaging/linux/launch /opt/scrna-studio/launch
 COPY renv.lock LICENSE THIRD_PARTY_LICENSES.md /opt/scrna-studio/
 COPY packaging/linux/build-packages packaging/linux/control packaging/linux/fonts.conf packaging/linux/scrna-studio* /build/linux/
@@ -71,6 +76,7 @@ COPY packaging/smoke.R packaging/linux/verify /test/
 RUN --network=none --mount=from=packages,source=/out,target=/out --mount=type=tmpfs,target=/home --mount=type=tmpfs,target=/tmp \
     bash /test/verify appimage
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates xdg-utils \
+    libgtk-3-0 libnss3 libasound2 libgbm1 libcups2 \
     && rm -rf /var/lib/apt/lists/*
 RUN --network=none --mount=from=packages,source=/out,target=/out --mount=type=tmpfs,target=/opt \
     bash /test/verify deb && sha256sum /out/* > /verified.sha256
@@ -83,6 +89,7 @@ COPY packaging/smoke.R packaging/linux/verify /test/
 RUN --network=none --mount=from=packages,source=/out,target=/out --mount=type=tmpfs,target=/home --mount=type=tmpfs,target=/tmp \
     bash /test/verify appimage
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates xdg-utils \
+    libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libcups2t64 \
     && rm -rf /var/lib/apt/lists/*
 RUN --network=none --mount=from=packages,source=/out,target=/out --mount=type=tmpfs,target=/opt \
     bash /test/verify deb && sha256sum --check /jammy.sha256

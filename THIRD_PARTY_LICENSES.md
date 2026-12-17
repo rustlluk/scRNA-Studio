@@ -1,7 +1,9 @@
 # Third-Party Licenses & Corresponding Source Notices
 
 scRNA Studio source code is licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
-Desktop installers (`.deb`, `.AppImage`, `.pkg`, `.exe`) bundle a self-contained runtime, locked R packages, demo dataset, and optional local inference binaries. Per-package `DESCRIPTION` and `LICENSE` files are preserved inside the bundled private R library.
+Desktop installers (`.deb`, `.AppImage`, `.dmg`, `.exe`) bundle a self-contained runtime, locked R packages, demo dataset, and optional local inference binaries. Per-package `DESCRIPTION` and `LICENSE` files are preserved inside the bundled private R library.
+
+The desktop application includes [Electron 45.8.1](https://github.com/electron/electron/tree/v45.8.1) from the upstream binary distribution. The installer preserves its MIT license in `electron/LICENSE` and Chromium and third-party notices in `electron/LICENSES.chromium.html`. The archive checksums are recorded in `packaging/bundle-desktop.py`.
 
 ---
 

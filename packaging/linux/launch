@@ -1,6 +1,16 @@
 #!/bin/sh
 set -eu
 root=$(dirname -- "$(readlink -f -- "$0")")
+# Explicit web, network and smoke options bypass the desktop.
+browser=false
+for arg in "$@"; do
+    case "$arg" in
+        --browser|--lan|--local|--port|--port=*|--smoke) browser=true; break ;;
+    esac
+done
+if [ "$browser" = false ]; then
+    exec "$root/electron/electron" "$root/app/desktop"
+fi
 export R_HOME="$root/runtime/lib/R"
 export RHOME="$R_HOME"
 export R_LIBS="$root/library" R_LIBS_USER="$root/library" R_LIBS_SITE="$root/library"

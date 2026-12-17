@@ -6,3 +6,8 @@ Exec=scrna-studio
 Icon=scrna-studio
 Terminal=false
 Categories=Science;Biology;
+Actions=Browser;
+
+[Desktop Action Browser]
+Name=Open in browser
+Exec=scrna-studio --browser

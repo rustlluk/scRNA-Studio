@@ -57,7 +57,7 @@ import_server <- function(id, roots = c(Workspace = getwd()), code_state = react
                 reader <- if (dir.exists(path)) scRNAStudio::read_count_folder else scRNAStudio::read_count_sample
                 labels <- if (dir.exists(path)) scRNAStudio::find_barcode_label_tables(path)
                 list(sample = reader(path), query = NULL, label_tables = labels)
-            })
+            }, notify = studio_window())
             if (is.function(navigate)) navigate("data")
         })
         observeEvent(input$load_home, show_picker())
@@ -69,8 +69,7 @@ import_server <- function(id, roots = c(Workspace = getwd()), code_state = react
                 list(sample = sample, demo = TRUE)
             }, notify = TRUE)
         })
-        observeEvent(input$resume, {
-            path <- shinyFiles::parseFilePaths(roots, input$resume)$datapath
+        resume_project <- function(path) {
             req(length(path) == 1L, nzchar(path))
             load_project(function() {
                 opened <- scRNAStudio::open_count_project(path)
@@ -79,8 +78,14 @@ import_server <- function(id, roots = c(Workspace = getwd()), code_state = react
                                      type = "warning")
                 }
                 opened
-            })
+            }, notify = studio_window())
+        }
+        observeEvent(input$resume, {
+            resume_project(shinyFiles::parseFilePaths(roots, input$resume)$datapath)
         })
+        if (studio_window()) {
+            observeEvent(input$resume_native, resume_project(input$resume_native))
+        }
 
         shinyFiles::shinyFileChoose(input, "metadata", session = session, roots = roots,
                                     filetypes = c("csv", "tsv", "txt"))

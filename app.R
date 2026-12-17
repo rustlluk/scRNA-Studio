@@ -34,10 +34,7 @@ server <- function(input, output, session) {
     send_to_code <- function(...) open_code(...)
     ask_ai_proxy <- function(...) ask_about(...)
     navigate <- function(view) bslib::nav_select("workspace", view, session = session)
-    roots <- if (identical(Sys.getenv("SCRNA_STUDIO_DESKTOP"), "1")) {
-        choices <- c(Home = path.expand("~"), shinyFiles::getVolumes()())
-        choices[!duplicated(choices) & dir.exists(choices)]
-    } else c(Workspace = getwd())
+    roots <- studio_file_roots()
 
     has_downstream <- function() {
         (exists("qc_raw", inherits = TRUE) && is.function(qc_raw) && !is.null(isolate(qc_raw()))) ||
@@ -302,14 +299,34 @@ server <- function(input, output, session) {
                     if (scRNAStudio::is_plate_dataset(sample)) "Wells filtered" else "Cells filtered"),
                 if (!is.null(analysis_busy())) tags$span(class = "studio-pill studio-busy", analysis_busy()))
     })
-    output$save_project <- downloadHandler("scrna-studio-project.rds", function(file) {
+    save_project <- function(file) {
         code <- code_data()
         code$draft <- input[["code-editor"]] %||% code$draft
         scRNAStudio::save_count_project(file, req(project())$sample, query(), qc_raw(), clustering(),
                                          population(), bubble_plot(), integration(), qc_profiles(), code,
                                          plot = plot(), cell_filter = cell_filter(),
                                          plate_profiles = plate_profiles())
-    })
+    }
+    output$save_project <- downloadHandler("scrna-studio-project.rds", save_project)
+    if (studio_window()) {
+        observeEvent(input$window_save, {
+            path <- input$window_save
+            saved <- tryCatch({
+                if (!is.character(path) || length(path) != 1L || tolower(tools::file_ext(path)) != "rds")
+                    stop("Choose an .rds file.")
+                save_project(path)
+                showNotification(paste("Saved", basename(path)), type = "message")
+                TRUE
+            }, error = function(e) {
+                showNotification(paste("Could not save project.", conditionMessage(e)), type = "error")
+                FALSE
+            })
+            cat(if (saved) "STUDIO_SAVED\n" else "STUDIO_SAVE_FAILED\n")
+            flush(stdout())
+        })
+        # A renderer crash must not leave the private R session listening.
+        session$onSessionEnded(function() shiny::stopApp())
+    }
     output$export_metadata <- downloadHandler("cell-metadata.csv", function(file) {
         utils::write.csv(req(project())$sample$wells, file, row.names = FALSE, na = "")
     })
@@ -343,7 +360,7 @@ server <- function(input, output, session) {
     })
     observeEvent(input$apply_network_mode, {
         st <- studio_current_network_status(session)
-        req(!st$in_container, st$supervised)
+        req(!studio_window(), !st$in_container, st$supervised)
         want_lan <- identical(input$network_mode, "lan")
         port_num <- suppressWarnings(as.integer(input$network_port))
         if (length(port_num) != 1L || is.na(port_num) || port_num < 1024L || port_num > 65535L) {

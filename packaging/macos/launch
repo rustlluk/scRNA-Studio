@@ -1,8 +1,19 @@
 #!/bin/bash
 set -euo pipefail
-root=/opt/scrna-studio
-export R_HOME="$root/runtime/R.framework/Resources"
+root=$(cd "$(dirname "$0")/../Resources" && pwd -P)
+browser=false
+for arg in "$@"; do
+    case "$arg" in
+        --browser|--lan|--local|--port|--port=*|--smoke) browser=true; break ;;
+    esac
+done
+if [[ $browser == false ]]; then
+    exec "$root/electron/Electron.app/Contents/MacOS/Electron" "$root/app/desktop"
+fi
+export R_HOME="$root/runtime"
 export RHOME="$R_HOME"
+export FONTCONFIG_PATH="$R_HOME/fontconfig/fonts"
+export FONTCONFIG_FILE="$FONTCONFIG_PATH/fonts.conf"
 export R_LIBS="$root/library" R_LIBS_USER="$root/library" R_LIBS_SITE="$root/library"
 export PATH="$R_HOME/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
 unset R_ENVIRON R_ENVIRON_USER R_PROFILE R_PROFILE_USER R_DEFAULT_PACKAGES R_ARCH

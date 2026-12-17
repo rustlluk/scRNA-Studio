@@ -28,73 +28,33 @@ curl --fail --location --silent --show-error --retry 3 "$pkg_url" -o "$stage/R.p
 printf '%s  %s\n' "$checksum" "$stage/R.pkg" | shasum -a 256 -c -
 pkgutil --expand-full "$stage/R.pkg" "$stage/R-expanded"
 framework=$(find "$stage/R-expanded" -type d -name R.framework -print)
-test -d "$framework/Resources"
+test -d "$framework/Versions/Current/Resources"
 
+# Keep the build library path free of spaces until R CMD INSTALL finishes.
 payload="$stage/payload"
-target=/opt/scrna-studio
-app="$payload/Applications/scRNA Studio.app/Contents"
-mkdir -p "$payload$target"/{runtime,app,library,external} "$app/MacOS" "$app/Resources" dist
-ditto "$framework" "$payload$target/runtime/R.framework"
+image="$stage/image"
+app="$image/scRNA Studio.app/Contents"
+mkdir -p "$payload"/{app,library} "$app/MacOS" dist
+ditto "$framework/Versions/Current/Resources" "$payload/runtime"
 
 # Install dependencies with the official runtime at its original prefix on the build runner.
 sudo installer -pkg "$stage/R.pkg" -target /
 official=/Library/Frameworks/R.framework/Resources
-export RHOME="$official" R_HOME="$official" R_LIBS_SITE="$payload$target/library" R_LIBS_USER="$payload$target/library"
+export RHOME="$official" R_HOME="$official" R_LIBS_SITE="$payload/library" R_LIBS_USER="$payload/library"
 "$official/bin/Rscript" --vanilla packaging/restore.R renv.lock "$R_LIBS_USER" https://p3m.dev/cran/2026-12-10
 "$official/bin/R" CMD INSTALL --library="$R_LIBS_USER" analysis
 
-private_framework="$target/runtime/R.framework"
-runtime="$payload$private_framework/Resources"
-for file in "$runtime/bin/R" "$runtime/etc/Makeconf" "$runtime/etc/ldpaths"; do
-    sed -i '' "s|/Library/Frameworks/R.framework|$private_framework|g" "$file"
-done
+python3 packaging/macos/relocate.py "$payload"
 
-# Copy absolute third-party dylib dependencies and rewrite references into the package.
-# Scanning the external directory again includes dependencies of libraries copied on a previous pass.
-relocate() {
-    local file=$1 dependency next copy
-    file -b "$file" | grep -q 'Mach-O' || return 0
-    while IFS= read -r dependency; do
-        case "$dependency" in
-            /Library/Frameworks/R.framework/*)
-                next="$private_framework/${dependency#/Library/Frameworks/R.framework/}"
-                ;;
-            /opt/R/*|/opt/homebrew/*|/usr/local/*)
-                next="$target/external$dependency"
-                copy="$payload$next"
-                if [[ ! -f $copy ]]; then
-                    mkdir -p "$(dirname "$copy")"
-                    cp -L "$dependency" "$copy"
-                    chmod u+w "$copy"
-                    printf '%s\n' "$copy" >> "$stage/queued"
-                fi
-                ;;
-            *) continue ;;
-        esac
-        if [[ $(otool -D "$file" 2>/dev/null | sed -n '2p') == "$dependency" ]]; then
-            install_name_tool -id "$next" "$file"
-        else
-            install_name_tool -change "$dependency" "$next" "$file"
-        fi
-    done < <(otool -L "$file" | sed -n 's/^[[:space:]]*\(.*\) (compatibility version.*/\1/p')
-    codesign --force --sign - "$file"
-}
-touch "$stage/queued"
-while IFS= read -r -d '' file; do relocate "$file"; done < <(find "$payload$target" -type f -print0)
-while [[ -s "$stage/queued" ]]; do
-    mv "$stage/queued" "$stage/current"
-    touch "$stage/queued"
-    while IFS= read -r file; do relocate "$file"; done < "$stage/current"
-done
-
-cp -R app.R run-app.R ui www demo "$payload$target/app/"
-cp renv.lock LICENSE THIRD_PARTY_LICENSES.md "$payload$target/"
-cp LICENSE THIRD_PARTY_LICENSES.md "$app/Resources/"
-cp packaging/macos/scrna-studio.icns "$app/Resources/scrna-studio.icns"
-bash packaging/bundle-ollama "$payload$target/ollama"
+cp -R app.R run-app.R ui www demo "$payload/app/"
+python3 packaging/bundle-desktop.py "$payload"
+cp renv.lock LICENSE THIRD_PARTY_LICENSES.md packaging/macos/scrna-studio.icns "$payload/"
+bash packaging/bundle-ollama "$payload/ollama"
+mv "$payload" "$app/Resources"
 install -m 755 packaging/macos/launch "$app/MacOS/scRNAStudio"
 cp packaging/macos/Info.plist "$app/"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$app/Info.plist"
-codesign --force --sign - "$payload/Applications/scRNA Studio.app"
-pkgbuild --root "$payload" --identifier org.scrnastudio.desktop --version "$version" \
-    --install-location / "dist/scrna-studio-$version-macos-$architecture.pkg"
+codesign --force --sign - "$image/scRNA Studio.app"
+ln -s /Applications "$image/Applications"
+hdiutil create -ov -volname "scRNA Studio" -srcfolder "$image" -fs HFS+ -format UDZO \
+    "dist/scrna-studio-$version-macos-$architecture.dmg"

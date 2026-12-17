@@ -1,6 +1,6 @@
 Package: scRNAStudio
 Title: Shared Analysis Steps for scRNA Studio
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: c(
     person("Lukas Rustler", role = c("aut", "cre"),
         email = "lukas.rustler@fel.cvut.cz"),

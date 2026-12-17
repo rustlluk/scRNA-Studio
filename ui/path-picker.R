@@ -1,3 +1,15 @@
+studio_file_roots <- function(desktop = identical(Sys.getenv("SCRNA_STUDIO_DESKTOP"), "1"),
+                              volumes = shinyFiles::getVolumes()) {
+    if (!desktop) return(c(Workspace = getwd()))
+    # A missing system utility or inaccessible drive must not abort the Shiny session.
+    drives <- tryCatch(volumes(), error = function(e) {
+        message("Could not list drives. Using Home. ", conditionMessage(e))
+        NULL
+    })
+    choices <- c(Home = path.expand("~"), drives)
+    choices[!duplicated(choices) & dir.exists(choices)]
+}
+
 studio_picker <- function(input, output, session, id, roots, title, formats, on_open) {
     roots <- vapply(roots, normalizePath, character(1), winslash = "/", mustWork = TRUE)
     location <- reactiveVal(unname(roots[[1L]]))
@@ -47,6 +59,14 @@ studio_picker <- function(input, output, session, id, roots, title, formats, on_
         ))
     }
     observeEvent(input[[id]], show_picker())
+    if (studio_window()) {
+        observeEvent(input[[paste0(id, "_native")]], {
+            path <- input[[paste0(id, "_native")]]
+            req(is.character(path), length(path) == 1L, file.exists(path),
+                dir.exists(path) || tolower(tools::file_ext(path)) %in% formats)
+            on_open(path)
+        })
+    }
 
     output[[paste0(id, "_entries")]] <- renderUI({
         req(active())

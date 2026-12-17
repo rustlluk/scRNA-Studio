@@ -11,8 +11,9 @@ A practical, non-coding guide to analyzing single-cell and plate-based RNA-seq d
 - **Who it is for:**
   - **Wet-lab and translational researchers** who want trustworthy, publication-ready QC, UMAP clustering, marker discovery, pseudobulk DE, and customizable plots without writing code.
   - **Computational collaborators** who want rapid visual inspection alongside transparent, reproducible `Seurat` and pure-`ggplot2` R scripts (`Edit as R`).
-- **Local access by default.** LAN mode has no sign-in. Anyone who can reach Studio can browse files and run R code. Enable it only on a trusted network.
-- **Remote workstation option:** In desktop installers or native launches, click **Local only** in the top project bar to enable **Local network (`0.0.0.0`)** from the GUI and copy the `http://<LAN-IP>:<port>` URL for your laptop. In Docker dev mode, launch with `./dev app --lan`.
+- **First launch.** Open **scRNA Studio**. Your workspace opens in its own desktop window on Windows, macOS and Linux. You can work offline.
+- **Optional browser access.** Choose **File → Start web app** to open the same tools in a new browser tab. An address starting with `127.0.0.1` points to your computer. Save your project before switching and reopen it in the tab. Click **Quit** there to stop the web app.
+- **Working on one computer?** Leave **Local only** selected. To connect from a laptop, save your work, enable **Local network** in the workstation’s browser and copy the LAN address. Changing this setting restarts Studio. LAN access has no sign-in and lets anyone who can reach Studio browse files and run R code. Use it only on trusted networks.
 
 ### Slide 2. The Analysis Roadmap: What to Do First
 Follow the numbered **Core Pipeline** in the sidebar from top to bottom, or branch off anytime after Step 1/2 for targeted questions:
@@ -50,6 +51,7 @@ Before opening a project, gather what you need:
 
 ### Slide 4. Step 1A — Load Your Count Matrix (*1. Data & Metadata*)
 1. Click **Load data** (or **Resume a project** to open a saved `.rds` checkpoint).
+   In the desktop window, choose **Open file** or **Open folder**. In the browser, browse the files on the machine running Studio.
 2. Check the summary metrics at the top of **Overview & Barcodes**:
    - **Cells**, **Genes**, **Samples**, **Layout** (*Droplet / cell barcodes* vs. *Plate coordinates*), and **Detected species casing** (`Human (MT-)` vs. `Mouse (mt-)`).
 3. **Plate protocols only:** If your column names are still raw sequences (`AAAC...`), apply your barcode-to-well mapping table first. Well IDs like `A1`–`P24` automatically create `well_row` and `well_column` coordinates for the interactive plate map.
@@ -148,6 +150,7 @@ Customize palettes (including diverging Z-score scales and custom hex colors), d
 ## Part III — Reproducibility, Cheat Sheets & Practice (Slides 14–16)
 
 ### Slide 14. Saving Work & Transitioning to R
+- **Change sessions.** Save with **Ctrl+S** (**Cmd+S** on Mac) in the desktop window or **Save project** in the browser. Browser downloads go to your browsing device. Make the file available on the computer running Studio, then choose **Resume a project**. Unsaved changes stay in the original session.
 - **Project checkpoints (`Save project`):** Saves counts, barcode mappings, sample/plate metadata edits, annotation history, QC filters, post-QC cell filters, clustering, markers, cluster labels, pseudobulk DE, and integration/label-transfer state into a single `.rds` file.
 - **Reproducible R scripts (`Edit as R` / `R Code`):** Inspect, edit, and run the exact `scRNAStudio`, `Seurat`, and pure-`ggplot2` R code generated for your analysis.
 - In **Guide & Reference → Local AI Help**, select **Enable local AI help**. Download a local model once while online if the list is empty.
@@ -172,3 +175,4 @@ Customize palettes (including diverging Z-score scales and custom hex colors), d
 4. Open **4. Clustering & Markers**, run `10 PCs` and `resolution 0.5` (with `LogNormalize` or `SCTransform`).
 5. Inspect **PCA & Elbow Diagnostics**, then switch to **Marker Genes** and select **Compare each cluster with all remaining cells** and click **Find markers**.
 6. Click rows and open **Annotate Clusters** to label major populations (`CD3D` T cells, `MS4A1` B cells, `NKG7` NK cells, `LYZ` Monocytes), then build a **Dot Plot** and inspect **Edit as R**.
+7. Save a project, reopen it in the other interface and check the retained cell count and cluster labels.

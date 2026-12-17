@@ -83,6 +83,10 @@ studio_resolve_network_settings <- function(cli_args = commandArgs(trailingOnly 
                                             env_host = Sys.getenv("SCRNA_STUDIO_HOST", ""),
                                             env_port = Sys.getenv("SCRNA_STUDIO_PORT", "")) {
     parsed <- studio_parse_network_args(cli_args)
+    # A window owns a private server. Never inherit a web binding or a saved LAN port.
+    if ("--window" %in% cli_args) {
+        return(list(desktop = TRUE, lan = FALSE, host = "127.0.0.1", port = NULL))
+    }
     desktop <- parsed$desktop
     lan <- if (!is.na(parsed$cli_lan)) {
         parsed$cli_lan
@@ -111,6 +115,8 @@ studio_resolve_network_settings <- function(cli_args = commandArgs(trailingOnly 
     }
     list(desktop = desktop, lan = lan, host = host, port = port)
 }
+
+studio_window <- function() isTRUE(getOption("scrna.window"))
 
 studio_current_network_status <- function(session = NULL) {
     in_container <- identical(Sys.getenv("SCRNA_STUDIO_CONTAINER"), "1")
@@ -148,6 +154,20 @@ studio_current_network_status <- function(session = NULL) {
 }
 
 studio_network_modal_ui <- function(status, client_host = "") {
+    if (studio_window()) {
+        return(modalDialog(
+            title = "Network & Local Sharing", easyClose = TRUE,
+            tags$div(class = "studio-network-modal",
+                tags$h5("This desktop window is local only"),
+                tags$p("Start a separate web app to work in a browser or connect from another computer. The web app keeps running when you close this window."),
+                tags$p("Save your project first. In the browser, use Resume a project to open the saved .rds file on this computer."),
+                tags$p("For workstation access, choose Local only in the browser, enable Local network and copy the LAN address."),
+                tags$p(class = "alert alert-warning",
+                    "LAN mode has no sign-in. Anyone who can reach Studio can browse files and run R code. Use only a trusted network.")),
+            footer = tagList(modalButton("Close"),
+                tags$button(id = "start_web", type = "button", class = "btn btn-primary",
+                            "data-bs-dismiss" = "modal", "Start web app"))))
+    }
     lan_urls <- if (length(status$ips)) sprintf("http://%s:%d", status$ips, status$port) else character()
     local_url <- sprintf("http://127.0.0.1:%d", status$port)
     modalDialog(

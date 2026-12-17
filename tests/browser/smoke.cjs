@@ -18,6 +18,40 @@ async function ready(url) {
     throw new Error('Studio failed to start');
 }
 
+async function checkLoadingBanner(page) {
+    const banner = page.locator('#studio-r-busy');
+    const title = banner.locator('#studio-r-busy-title');
+    const detail = banner.locator('#studio-r-busy-detail');
+    const progress = job => page.evaluate(message =>
+        Shiny.shinyapp.dispatchMessage(JSON.stringify({ custom: { studio_r_busy: message } })), job);
+
+    await banner.waitFor({ state: 'hidden' });
+    await page.evaluate(() => {
+        // A plot waiting on a different tab must not label a general workspace update.
+        const plot = document.createElement('div');
+        plot.id = 'test-hidden-plot';
+        plot.hidden = true;
+        plot.className = 'shiny-plot-output recalculating';
+        document.body.appendChild(plot);
+        document.dispatchEvent(new Event('shiny:busy'));
+    });
+    await banner.waitFor({ timeout: 5000 });
+    assert.equal(await title.innerText(), 'Loading…');
+    assert.ok(await detail.isHidden());
+    await progress({ active: true, title: 'R is running Clustering…', detail: 'Step 1/3 · PCA' });
+    assert.equal(await title.innerText(), 'R is running Clustering…');
+    assert.equal(await detail.innerText(), 'Step 1/3 · PCA');
+    await progress({ active: false });
+    assert.equal(await title.innerText(), 'Loading…');
+    assert.ok(await detail.isHidden());
+    await page.evaluate(() => {
+        document.getElementById('test-hidden-plot').remove();
+        document.dispatchEvent(new Event('shiny:idle'));
+    });
+    await banner.waitFor({ state: 'hidden' });
+    console.log('Passed general loading, hidden plots and task-specific progress.');
+}
+
 async function checkStudio(page, url) {
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
@@ -31,6 +65,7 @@ async function checkStudio(page, url) {
     await page.getByRole('button', { name: 'Close', exact: true }).last().click();
     await aiDrawer.waitFor({state: 'hidden'});
     console.log('Passed startup splash dismissal and left-sidebar Local AI Help drawer.');
+    await checkLoadingBanner(page);
 
     await find('#open_network').click();
     const modal = find('.studio-network-modal');

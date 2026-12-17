@@ -11,7 +11,7 @@
   <a href="website/src/content/docs/guides/verification.md"><strong>Verification guide</strong></a> ·
   <a href="#1-desktop-installers-windows-macos-linux"><strong>Installation</strong></a> ·
   <a href="ANALYSIS_GUIDE.md"><strong>Analysis Handbook</strong></a> ·
-  <a href="PLAN.md"><strong>Roadmap</strong></a>
+  <a href="packaging/ACCEPTANCE.md"><strong>Desktop checklist</strong></a>
 </p>
 
 > **scRNA Studio is in beta.** To report a bug or share feedback, [open a GitHub issue](https://github.com/rustlluk/scRNA-Studio/issues/new) or email the admin at [lukas.rustler@fel.cvut.cz](mailto:lukas.rustler@fel.cvut.cz).
@@ -26,7 +26,7 @@
 - **Seurat discovery & comparison workflows** — Run `LogNormalize` or **`SCTransform`**, align multi-sample datasets with Seurat v5 **`IntegrateLayers()` (`CCA` / `RPCA`)**, discover fast `presto` cluster markers, and run replicate-level **Pseudobulk DE** (`AggregateExpression()` + Welch t-test / Wilcoxon + BH FDR + volcano plot) to avoid single-cell pseudoreplication.
 - **Reference integration & label transfer** — Compare project vs. reference QC side-by-side, align with **CCA or faster RPCA anchors**, or project query cells onto a labeled reference with **`FindTransferAnchors()` + `MapQuery()` / `TransferData()`** and attach `predicted_label` & `prediction_score` directly to project metadata in one click.
 - **Modifiable publication figures & pure-`ggplot2` R export** — Customize **Dot Plots** (per-gene Z-scores, diverging/custom hex palettes, dot borders, gene & group clustering, themes, axis angles, legend placement) and **Violin / Box / Scatter / Histogram / Bar** charts live, export PNG (`150`/`300`/`600` DPI) & vector PDF/SVG, or click **Edit as R** for clean, self-contained `ggplot2` scripts.
-- **Private by default + offline scRNA-seq AI help** — Runs 100% locally with bundled PBMC 3k demo data, optional loopback-only Ollama AI (`OLLAMA_NO_CLOUD=1`) backed by an offline **97-chunk** knowledge base (Seurat APIs, scRNA-seq biology, canonical Human/Mouse lineage markers, offline HGNC/MGI gene lookup, and live session tools), plus an explicit **Local only (`127.0.0.1`) / LAN (`0.0.0.0`)** switch for workstation-to-laptop access.
+- **Private by default + offline scRNA-seq AI help** — Runs 100% locally with bundled PBMC 3k demo data, optional loopback-only Ollama AI (`OLLAMA_NO_CLOUD=1`) backed by an offline **98-chunk** knowledge base (Seurat APIs, scRNA-seq biology, canonical Human/Mouse lineage markers, offline HGNC/MGI gene lookup, and live session tools), plus optional [workstation access](#local-network-lan-access) from your laptop’s browser.
 
 ---
 
@@ -44,11 +44,13 @@
 
 ## Quick Start
 
-Choose the runtime that fits your workflow. Desktop installers require **zero R installation**; Docker gives a reproducible containerized development environment; Native R runs directly from source.
+**First time?** Download the [installer for your computer](#1-desktop-installers-windows-macos-linux) and open **scRNA Studio**. Studio opens in its own desktop window on Windows, macOS and Linux. You can work offline. Your data stays on this computer.
+
+On **Home**, choose **Try the PBMC 3k demo** to explore the included sample data. When you finish, use **Save project** and then **Quit**. To connect from another computer, see [desktop and browser access](#desktop-and-browser-access).
 
 | Option | Best for | Prereqs | Launch / Install |
 |---|---|---|---|
-| **Desktop Installers** | Wet-lab & non-coding users on Windows, macOS, or Ubuntu | None (bundles private `R 4.6.2`, `scRNAStudio`, locked libs, and Ollama runtime) | Install `.exe` / `.pkg` / `.deb` or run `.AppImage` |
+| **Desktop Installers** | Wet-lab & non-coding users on Windows, macOS, or Ubuntu | None (bundles private `R 4.6.2`, `scRNAStudio`, locked libs, and Ollama runtime) | Install `.exe` / `.dmg` / `.deb` or run `.AppImage` |
 | **Docker (Recommended dev)** | Contributors, workstation servers, & isolated reproducible runs | Docker Engine / Docker Desktop | `./dev test && ./dev app` → `http://127.0.0.1:3838` |
 | **Native R** | Developers with an existing `R 4.6.2` + `renv` library | `R`, `scRNAStudio` (`analysis/`), packages in `renv.lock` | `Rscript --vanilla run-app.R` |
 
@@ -56,10 +58,11 @@ Choose the runtime that fits your workflow. Desktop installers require **zero R 
 
 Open the [latest release](https://github.com/rustlluk/scRNA-Studio/releases/latest) and download the installer for your system and [SHA256SUMS.txt](https://github.com/rustlluk/scRNA-Studio/releases/latest/download/SHA256SUMS.txt). [Verify the checksum](website/src/content/docs/guides/verification.md#installer-checks) before opening the installer. Public downloads begin with the first published release.
 
-Prebuilt packages target **Windows x64** (`scrna-studio-*-windows-x64.exe`), **macOS 14 Sonoma or newer, Apple Silicon & Intel** (`scrna-studio-*-macos-arm64.pkg`, `scrna-studio-*-macos-x86_64.pkg`), **Ubuntu 22.04 and 24.04 x86-64** (`scrna-studio_*_amd64.deb`), and **portable Linux x86-64 with glibc 2.35 or newer** (`scRNA-Studio-*-x86_64.AppImage`).
+Prebuilt packages target **Windows x64** (`scrna-studio-*-windows-x64.exe`), **macOS 14 Sonoma or newer, Apple Silicon & Intel** (`scrna-studio-*-macos-arm64.dmg`, `scrna-studio-*-macos-x86_64.dmg`), **Ubuntu 22.04 and 24.04 x86-64** (`scrna-studio_*_amd64.deb`), and **portable Linux x86-64 with glibc 2.35 or newer** (`scRNA-Studio-*-x86_64.AppImage`).
 
+- **Install on macOS** — Open the `.dmg` for your Mac (`arm64` for Apple Silicon or `x86_64` for Intel). Drag **scRNA Studio.app** to the **Applications** shortcut, eject the disk image, then launch **scRNA Studio** from **Applications**.
 - **Testing a development build** — Sign in with repository access, open [Actions → Desktop installers](https://github.com/rustlluk/scRNA-Studio/actions/workflows/installers.yml) and select a successful run. Download the `scrna-studio-*` artifact for your platform and `installer-checksums` from the same run. Extract both ZIPs. [Check the hash](website/src/content/docs/guides/verification.md#installer-checks) before opening the installer.
-- **Release process** — Manual runs verify the five versioned installers plus the four optional Linux/Windows CUDA archives and produce `SHA256SUMS.txt`. The tag must match the version in [analysis/DESCRIPTION](analysis/DESCRIPTION), e.g. `v0.1.0` for version `0.1.0`. The workflow checks the tag before building. Only a matching tag push publishes to [GitHub Releases](https://github.com/rustlluk/scRNA-Studio/releases). A missing release or private repository can return 404. See [desktop acceptance](packaging/ACCEPTANCE.md).
+- **Release process** — Before tagging, commit the new `Version` in [analysis/DESCRIPTION](analysis/DESCRIPTION) and the matching release notes in [docs/releases](docs/releases). For example, tag `v0.2.0` must point to a commit with `Version: 0.2.0`. The workflow checks this before building. Manual runs verify the five installers and four optional Linux/Windows CUDA archives and produce `SHA256SUMS.txt`. Only a matching tag push publishes to [GitHub Releases](https://github.com/rustlluk/scRNA-Studio/releases). See [desktop acceptance](packaging/ACCEPTANCE.md).
 - **Build the Linux `.deb` & `.AppImage` locally with Docker.** The build uses Ubuntu 22.04 and runs offline checks of both packages on Ubuntu 22.04 and 24.04 before exporting them.
 
 ```bash
@@ -78,12 +81,54 @@ chmod +x ./dist/scRNA-Studio-*-x86_64.AppImage
 sudo apt install ./dist/scrna-studio_*_amd64.deb
 ```
 
-Desktop sessions ignore host `R_LIBS_USER`, `.Rprofile`, and system `R` on `PATH`, open your browser automatically on loopback, and provide a **Quit** button in the top bar. See [`packaging/ACCEPTANCE.md`](packaging/ACCEPTANCE.md) for the clean-machine acceptance checklist.
+The installers use a private R environment and ignore host `R_LIBS_USER`, `.Rprofile`, and system `R` on `PATH`. See [desktop acceptance](packaging/ACCEPTANCE.md) for the clean-machine checklist.
+
+#### Desktop and browser access
+
+Open **scRNA Studio** from the Start menu on Windows or Applications on macOS and Ubuntu. If you downloaded the Linux AppImage, run it directly. The desktop window always runs locally, even if you previously enabled sharing in the browser.
+
+![scRNA Studio desktop window on Ubuntu with the File, Edit, View and Help menus](docs/screenshots/desktop-window.png)
+
+Use **Ctrl+O** to open a project and **Ctrl+S** to save an `.rds` file (**Cmd** on Mac). Closing the window prompts you to save a loaded project. A cancelled or failed save keeps the window open.
+
+**Optional browser access.** Choose **File → Start web app** to open a separate session in a tab in your usual browser, such as Chrome, Edge, Firefox or Safari. The address `127.0.0.1` means Studio is running on this computer. Opening the tab doesn’t upload your data or enable network sharing.
+
+**Working from a laptop.** On the workstation, save your desktop project, start the web app, then follow [LAN access](#local-network-lan-access) to enable sharing. Open the LAN URL on your laptop and resume the saved project from the workstation’s files. Browser downloads go to the laptop. Changes in one session reach the other when you save and reopen the project.
+
+![Desktop sharing dialog with the Start web app option](docs/screenshots/desktop-sharing.png)
+
+Closing the desktop window leaves the web app running. Use **Quit** in the browser tab to stop it. Stop a headless Docker or native R server with **Ctrl+C** in its terminal.
+
+<details>
+<summary>Open the browser directly if the desktop window won’t start</summary>
+
+| Platform | How to start the web app |
+|---|---|
+| Windows | Start → **scRNA Studio (Browser)** |
+| macOS | In Terminal, run `open -na "scRNA Studio" --args --browser` |
+| Ubuntu | Right-click the launcher and choose **Open in browser** or run `scrna-studio --browser` |
+| Linux AppImage | Add `--browser` to the launch command |
+
+</details>
+
+<details>
+<summary>Run the desktop window from source</summary>
+
+Use Node.js 22.12+ and a restored native R environment as described below, or set `SCRNA_STUDIO_RUNTIME` to an extracted installer directory containing `runtime/` and `library/`. For a Debian installation, that directory is `/opt/scrna-studio`.
+
+```bash
+npm --prefix desktop ci
+npm --prefix desktop start
+```
+
+The first start downloads the pinned Electron runtime. Installer builds already include it. For the Linux window test, install the browser test dependencies, install Playwright Chromium and run `xvfb-run -a node tests/browser/desktop.cjs` with the same R environment.
+
+</details>
 
 > **Opening unsigned pre-release installers (Windows & macOS)**
 > Only open a trusted download. Compare its SHA-256 hash with the entry in `SHA256SUMS.txt`. Stop if it differs or your system reports malware or a damaged file.
 > - **Windows SmartScreen** — If *Windows protected your PC* appears, select **More info** → **Run anyway** if available.
-> - **macOS Gatekeeper** — If the developer cannot be verified after you open the `.pkg`, go to **System Settings → Privacy & Security → Open Anyway** and confirm **Open**. See [Apple’s instructions](https://support.apple.com/en-us/102445).
+> - **macOS Gatekeeper** — If macOS cannot verify the developer when you open **scRNA Studio** from **Applications**, go to **System Settings → Privacy & Security → Open Anyway** and confirm **Open**. See [Apple’s instructions](https://support.apple.com/en-us/102445).
 
 ### 2. Docker Development Workspace
 
@@ -150,7 +195,8 @@ Built for both **non-plate droplet experiments** (10x Chromium, Drop-seq, Parse)
 
 You can run scRNA Studio on a lab workstation or server and connect from a laptop on the same local network:
 
-- **Desktop Installers & Native R (`run-app.R`):** Click **Local only** (or **LAN :`<port>`**) in the top project bar to open **Network & Local Sharing**:
+- **Desktop window** — Save your project and choose **File → Start web app**. Continue in the browser tab on the workstation.
+- **Browser sessions from installers and native R (`run-app.R`):** Click **Local only** (or **LAN :`<port>`**) in the top project bar to open **Network & Local Sharing**:
   - Switch between **Local only (`127.0.0.1`)** and **Local network (`0.0.0.0`)**, pick a port (default `3838`), and optionally **Remember this setting for future launches** (stored in `tools::R_user_dir("scRNAStudio", "config")/network.json`, or `SCRNA_STUDIO_NET_CONFIG`).
   - Copy any detected `http://<LAN-IP>:<port>` URL straight from the dialog, or start from CLI with `Rscript --vanilla run-app.R --lan --port 3838` (or `--local`).
 - **Docker Dev Mode:** Live GUI switching is disabled inside containers (`SCRNA_STUDIO_CONTAINER=1`); pass `--lan` when starting `./dev app`:
@@ -171,7 +217,7 @@ You can run scRNA Studio on a lab workstation or server and connect from a lapto
 Every parameter help card includes an **Ask local AI** link, and **Guide & Reference → Local AI Help** provides a full drawer with starter prompt chips:
 
 - **Private loopback execution:** Launches Ollama strictly on `127.0.0.1:<random-port>` with `OLLAMA_NO_CLOUD=1` and `OLLAMA_ORIGINS=""`. Studio sends prompts and dataset summaries to this local server.
-- **Expanded offline RAG (`97` chunks across 7 sources):** Retrieves grounded context across Seurat 6 / Assay5 best practices, `scRNAStudio` APIs, canonical R scripts, onboarding handbook & FAQs, **general scRNA-seq biology** (droplet vs. plate protocols, QC artifacts, sparsity/SCTransform, pseudobulk vs. single-cell DE, integration & label transfer), **canonical Human & Mouse lineage markers** (PBMC/immune, myeloid, endothelial, stromal, epithelial, neural), and **offline HGNC/MGI gene lookup** (`describe_gene_symbols` + alias resolution).
+- **Expanded offline RAG (`98` chunks across 7 sources):** Retrieves grounded context across Seurat 6 / Assay5 best practices, `scRNAStudio` APIs, canonical R scripts, onboarding handbook & FAQs, **general scRNA-seq biology** (droplet vs. plate protocols, QC artifacts, sparsity/SCTransform, pseudobulk vs. single-cell DE, integration & label transfer), **canonical Human & Mouse lineage markers** (PBMC/immune, myeloid, endothelial, stromal, epithelial, neural), and **offline HGNC/MGI gene lookup** (`describe_gene_symbols` + alias resolution).
 - **Hardware-aware model sizing & live tools:** Detects CPU cores, system RAM, Apple Silicon unified memory, or NVIDIA GPU VRAM (`--gpus all` in `./dev app` when available) to size starter models, inspects live dataset metrics/markers via read-only tools, and lets you review AI-suggested R snippets or population gates before applying them.
 
 **Desktop GPU support (on-demand CUDA).** The Linux and Windows base installers stay compact by bundling Ollama with CPU and Vulkan backends (no CUDA pre-bundled), so launching Studio and running Seurat analyses work completely offline. When you first click **Enable local AI help** on a machine with a compatible NVIDIA GPU, Studio detects your GPU compute capability and driver version and offers one matching verified download — **CUDA 13** (~790 MB on Linux / ~670 MB on Windows; requires compute capability ≥ 7.5 and driver ≥ 580.65) or **CUDA 12** (~1.05 GB; requires compute capability ≥ 5.0 and driver ≥ 550, or ≥ 570 for Maxwell/Pascal 5.0–6.2) — or lets you **Continue with CPU** (with an option to remember your choice). Downloads are verified against a pinned SHA-256 digest and unpacked into a private per-user folder (`$XDG_DATA_HOME/scRNAStudio/ollama/` on Linux, default `~/.local/share/scRNAStudio/ollama/`; `%LOCALAPPDATA%\scRNAStudio\ollama\` on Windows) without administrator privileges, system CUDA toolkits, or touching any separate Ollama installation. Once installed, the private runtime is reused offline across restarts and compatible Studio upgrades; clicking **Remove GPU acceleration files** deletes only the private runtime while keeping your AI models and projects intact. On macOS, Ollama uses Metal on Apple Silicon and the CPU on Intel. After a reply, the assistant shows **GPU**, **CPU + GPU**, or **CPU** when Ollama reports the model's memory allocation. This describes Local AI Help only; guided Seurat analysis runs in R.
@@ -197,13 +243,14 @@ In fast mode, explicit draft requests use a shorter prompt and skip tool calls. 
 ```text
 .
 ├── analysis/             # scRNAStudio R package (40 exported functions + roxygen/man/.Rd + offline AI KB)
+├── desktop/              # Electron window, native menus and private R process
 ├── ui/                   # Modular Shiny UI & server modules (import, plate/sample metadata, QC, filtering, clustering/pseudobulk, integration/label transfer, plots, R code, AI, network)
 ├── assets/icon/          # Vector SVG brand icon (scrna-studio.svg) & generated multi-platform icon assets
 ├── www/                  # CSS, JS, brand icons, 16-slide HTML presentation/handout (guide-slides.html), synced guide copy
 ├── website/              # Astro + Starlight landing page, docs, walkthroughs & screenshot gallery (GitHub Pages)
 ├── demo/pbmc3k/          # Bundled offline 10x PBMC 3k filtered count matrix + attribution
-├── tests/                # Offline R smoke suite, Playwright browser checks and direct Seurat parity benchmarks
-├── packaging/            # Cross-platform desktop installer builders (Linux .deb/.AppImage, Windows .exe, macOS .pkg)
+├── tests/                # Offline R smoke suite, Playwright desktop and browser checks and direct Seurat parity benchmarks
+├── packaging/            # Cross-platform desktop installer builders (Linux .deb/.AppImage, Windows .exe, macOS .dmg)
 ├── app.R / run-app.R     # Main Shiny entry point and supervised network/restart launcher
 ├── renv.lock / tools/    # Pinned R 4.6.2 / CRAN snapshot lockfile, AI KB builder/eval, and icon/lock maintenance scripts
 └── dev                   # Unified Docker development CLI (build, test, benchmark, benchmark-integration, eval, app, r)
@@ -219,7 +266,8 @@ In fast mode, explicit draft requests use a shorter prompt and skip tool calls. 
 ./dev eval qwen3.5:4b                              # Optional, requires this local model and executes generated R
 (cd tests/browser && npm ci && npx playwright-core install --only-shell chromium && npm test)
 (cd website && npm ci && npm run build)            # Build the Astro + Starlight website locally
-npm --prefix tests/browser run test:site          # Follow download, unsigned installer and checksum links
+node tests/browser/launchers.cjs                   # Verify Linux and macOS launch options on Linux
+npm --prefix tests/browser run test:site           # Follow download, unsigned installer and checksum links
 ```
 
 For `./dev benchmark-integration`, download the public 10x PBMC 1k v3 [filtered H5 matrix](https://cf.10xgenomics.com/samples/cell-exp/3.0.0/pbmc_1k_v3/pbmc_1k_v3_filtered_feature_bc_matrix.h5) ([source dataset](https://www.10xgenomics.com/datasets/1-k-pbm-cs-from-a-healthy-donor-v-3-chemistry-3-standard-3-0-0)) and pass its path as `PATH_TO_H5`.
@@ -240,6 +288,6 @@ To refresh [`renv.lock`](renv.lock), run [`tools/lock.R`](tools/lock.R) inside t
 
 - **scRNA Studio license:** **MIT License** — see [`LICENSE`](LICENSE), [`analysis/DESCRIPTION`](analysis/DESCRIPTION), [`analysis/LICENSE`](analysis/LICENSE), and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for full third-party notices and corresponding-source links.
 - **Bundled PBMC 3k demo dataset (`demo/pbmc3k/`):** 10x Genomics *3k PBMCs from a Healthy Donor* (2016), licensed under **CC BY 4.0** (Creative Commons Attribution 4.0 International). See [`demo/README.md`](demo/README.md) for source links and SHA-256 verification.
-- **Bundled runtime & dependencies:** Pinned R `4.6.2` (`GPL-2 | GPL-3`), 127 locked CRAN/Bioconductor-ecosystem packages recorded in [`renv.lock`](renv.lock) (including `Seurat`, `sctransform`, `presto`, `Shiny`, `ggplot2`, `Rtsne`, and `dqrng`), and Ollama (`MIT`) for optional local AI help.
+- **Bundled runtime & dependencies:** Pinned R `4.6.2` (`GPL-2 | GPL-3`), 127 locked CRAN/Bioconductor-ecosystem packages recorded in [`renv.lock`](renv.lock) (including `Seurat`, `sctransform`, `presto`, `Shiny`, `ggplot2`, `Rtsne`, and `dqrng`), Electron for the desktop window, and Ollama (`MIT`) for optional local AI help.
 
-See [`PLAN.md`](PLAN.md) for the release checklist and roadmap.
+See the [desktop acceptance checklist](packaging/ACCEPTANCE.md) for cross-platform release checks.

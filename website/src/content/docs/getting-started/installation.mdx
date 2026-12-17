@@ -6,13 +6,15 @@ description: Install scRNA Studio on Windows, macOS, Ubuntu/Linux, Docker, or na
 import ReleaseDownloads from '../../../components/ReleaseDownloads.astro';
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-The desktop installers include R 4.6.2, Seurat 6.0.1, and presto 1.1.0. **No separate R or RStudio installation is needed.** To run from source, follow the [Docker](#docker-development-workspace) or [native R](#native-r-launch) instructions.
+Download the installer for your computer. It includes R 4.6.2, Seurat 6.0.1, and presto 1.1.0. **You don’t need to install R or RStudio separately.** To run from source, follow the [Docker](#docker-development-workspace) or [native R](#native-r-launch) instructions.
 
 ## Desktop Installers
 
 <ReleaseDownloads />
 
-The desktop installers include Ollama for optional [Local AI Help](/scRNA-Studio/guides/local-ai/#check-whether-the-model-uses-your-gpu). Windows and Linux bundle CPU and Vulkan support so Studio stays compact and works offline; on machines with a compatible NVIDIA GPU, Studio offers a one-time verified CUDA 13 or CUDA 12 download when you first enable Local AI Help. Apple Silicon Macs use Metal, and Intel Macs use the CPU. You can download a model later from inside Studio.
+### How Studio opens
+
+Open **scRNA Studio** after installing it. **Studio opens in its own desktop window** on Windows, macOS and Linux. You can work offline, and your files and analysis stay on your computer.
 
 <Aside type="caution" title="Installing unsigned builds">
   Select your platform below for Windows SmartScreen or macOS Gatekeeper instructions.
@@ -21,10 +23,10 @@ The desktop installers include Ollama for optional [Local AI Help](/scRNA-Studio
 </Aside>
 
 <Tabs>
-  <TabItem label="Windows (x64 .exe)">
+  <TabItem label="Windows">
     1. Download the Windows x64 `.exe` above.
-    2. Double-click the installer to install per-user into `%LOCALAPPDATA%\Programs\scRNA Studio` (no administrator privileges needed). During setup, you can also choose whether to create a Desktop icon.
-    3. Launch **scRNA Studio** from the Start Menu or Desktop shortcut. Your default browser opens automatically on `127.0.0.1`.
+    2. Double-click the installer and follow the prompts. You can add a desktop shortcut during setup. You don’t need administrator privileges.
+    3. Open **Start → scRNA Studio** or use the desktop shortcut.
 
     <Aside type="note" title="Windows SmartScreen on unsigned installers">
       If **Windows protected your PC** appears for a verified download, select **More info** → **Run anyway**.
@@ -32,20 +34,21 @@ The desktop installers include Ollama for optional [Local AI Help](/scRNA-Studio
     </Aside>
   </TabItem>
 
-  <TabItem label="macOS (arm64 / Intel .pkg)">
-    Studio requires macOS 14 Sonoma or newer. The installer workflow runs on macOS 15.
+  <TabItem label="macOS">
+    Studio requires macOS 14 Sonoma or newer. Check **Apple menu → About This Mac** if you’re unsure which processor you have.
 
-    1. Download the macOS `.pkg` for your Mac’s processor (Apple Silicon or Intel).
-    2. Double-click the `.pkg` and follow the installer prompts. Launch **scRNA Studio** from **Applications**.
+    1. Download the `.dmg` for **Apple Silicon** (Apple M-series chip) or **Intel**.
+    2. Double-click the `.dmg` and drag **scRNA Studio.app** to the **Applications** shortcut in the window.
+    3. Eject the disk image in Finder, then open **scRNA Studio** from **Applications**.
 
-    <Aside type="note" title="macOS Gatekeeper on unsigned installers">
-      If macOS cannot verify the developer, dismiss the prompt. After trying to open the verified installer,
+    <Aside type="note" title="macOS Gatekeeper on unsigned apps">
+      If macOS cannot verify the developer when you open **scRNA Studio**, dismiss the prompt. If you trust the source and verified the download,
       go to **System Settings → Privacy & Security**, scroll to **Security**, choose **Open Anyway** for
-      that installer and confirm **Open**. See [Apple’s instructions](https://support.apple.com/en-us/102445).
+      scRNA Studio and confirm **Open**. See [Apple’s instructions](https://support.apple.com/en-us/102445).
     </Aside>
   </TabItem>
 
-  <TabItem label="Ubuntu (.deb) & Linux AppImage">
+  <TabItem label="Ubuntu / Linux">
     Both packages target Ubuntu 22.04 and 24.04 on x86-64. The AppImage uses the host's glibc and requires version 2.35 or newer.
 
     Run these commands in the download folder, replacing `VERSION` with the version in the filename.
@@ -55,6 +58,8 @@ The desktop installers include Ollama for optional [Local AI Help](/scRNA-Studio
     sudo apt install ./scrna-studio_VERSION_amd64.deb
     ```
 
+    Open **scRNA Studio** from Applications or run `scrna-studio`.
+
     **Portable Linux (`.AppImage`):**
     ```bash
     chmod +x ./scRNA-Studio-VERSION-x86_64.AppImage
@@ -63,8 +68,36 @@ The desktop installers include Ollama for optional [Local AI Help](/scRNA-Studio
     # If FUSE is unavailable (e.g., restricted workstations or containers):
     ./scRNA-Studio-VERSION-x86_64.AppImage --appimage-extract-and-run
     ```
+
   </TabItem>
 </Tabs>
+
+### Once you see Home
+
+Choose **Try the PBMC 3k demo** to [explore a sample dataset](/scRNA-Studio/getting-started/quick-start/) or **Load data** to open your own files. You can leave **Local only** as it is. [Network sharing](#workstation-lan-mode) is optional and only needed to connect from another computer.
+
+Use **Ctrl+O** to open a saved project and **Ctrl+S** to save your work. On Mac, use **Cmd** instead of **Ctrl**. If you have a project open, Studio prompts you to save it before closing the window.
+
+### Optional browser access
+
+Choose **File → Start web app** to open the same tools in a tab in your usual web browser, such as Chrome, Edge, Firefox or Safari. The address `127.0.0.1` means “this computer.” Opening this tab doesn’t upload your files or turn on network sharing.
+
+The tab starts with an empty workspace. To continue a desktop project, save it first, then choose **Resume a project** in the browser. Closing the desktop window leaves the web app running. Use **Quit** in the tab to stop it.
+
+<details>
+  <summary>Open the browser directly if the desktop window won’t start</summary>
+
+  - **Windows** — Choose **Start → scRNA Studio (Browser)**.
+  - **macOS** — In Terminal, run `open -na "scRNA Studio" --args --browser`.
+  - **Ubuntu** — Right-click the launcher and select **Open in browser** or run `scrna-studio --browser`.
+  - **AppImage** — Add `--browser` to the launch command.
+</details>
+
+<details>
+  <summary>Optional local AI help</summary>
+
+  The installers include Ollama for [Local AI Help](/scRNA-Studio/guides/local-ai/#check-whether-the-model-uses-your-gpu). You can download a model later from inside Studio. Windows and Linux include CPU and Vulkan support. On compatible NVIDIA systems, Studio offers a one-time CUDA 13 or CUDA 12 download. Apple Silicon Macs use Metal, and Intel Macs use the CPU.
+</details>
 
 ## Docker Development Workspace
 
@@ -98,7 +131,8 @@ Rscript --vanilla run-app.R --lan --port 4040
 
 Want to run heavy clustering or integration jobs on a lab workstation and control the UI from your laptop?
 
-- **Desktop / Native R:** Click **Local only** in the top project bar, switch to **Local network (`0.0.0.0`)**, pick a port, and copy the detected `http://<LAN-IP>:<port>` URL.
+- **Desktop** stays local. Save your project, then choose **File → Start web app** to open a browser tab on the workstation.
+- **Browser / Native R:** Click **Local only** in the top project bar, switch to **Local network (`0.0.0.0`)**, pick a port, and copy the detected `http://<LAN-IP>:<port>` URL.
 - **Docker:** Start with `./dev app --lan`.
 
 <Aside type="caution" title="Save before switching network mode">

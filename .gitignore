@@ -30,3 +30,7 @@ scrna-studio-project*.rds
 skills/
 
 tests/browser/node_modules/
+
+desktop/node_modules/
+PLAN.md
+*ACCEPTANCE.md*

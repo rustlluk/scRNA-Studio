@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 
 [Setup]
@@ -26,5 +26,6 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\scRNA Studio"; Filename: "{cmd}"; Parameters: "/d /c ""{app}\launch.cmd"""; WorkingDir: "{app}"; IconFilename: "{app}\scrna-studio.ico"; Flags: runminimized
-Name: "{autodesktop}\scRNA Studio"; Filename: "{cmd}"; Parameters: "/d /c ""{app}\launch.cmd"""; WorkingDir: "{app}"; IconFilename: "{app}\scrna-studio.ico"; Flags: runminimized; Tasks: desktopicon
+Name: "{autoprograms}\scRNA Studio"; Filename: "{app}\electron\electron.exe"; Parameters: """{app}\app\desktop"""; WorkingDir: "{app}"; IconFilename: "{app}\scrna-studio.ico"
+Name: "{autodesktop}\scRNA Studio"; Filename: "{app}\electron\electron.exe"; Parameters: """{app}\app\desktop"""; WorkingDir: "{app}"; IconFilename: "{app}\scrna-studio.ico"; Tasks: desktopicon
+Name: "{autoprograms}\scRNA Studio (Browser)"; Filename: "{cmd}"; Parameters: "/d /s /c """"{app}\launch.cmd"" --browser"""; WorkingDir: "{app}"; IconFilename: "{app}\scrna-studio.ico"; Flags: runminimized

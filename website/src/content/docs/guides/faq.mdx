@@ -18,6 +18,24 @@ description: Common scRNA-seq troubleshooting tips, frequently asked questions, 
 
 ## Frequently Asked Questions
 
+### Which computers can run the desktop app?
+
+All five [installers](/scRNA-Studio/getting-started/installation/#desktop-installers) open the desktop window by default.
+
+- **Windows 10 or 11** on x64 PCs uses the `.exe` installer.
+- **macOS 14 or newer** has separate `.dmg` downloads for Apple Silicon and Intel Macs.
+- **Ubuntu 22.04 and 24.04** on x86-64 can use the `.deb` or the portable Linux AppImage. Other x86-64 Linux desktops need glibc 2.35 or newer and compatible desktop libraries to run the AppImage.
+
+If your computer has no matching installer, you can [connect to a workstation](/scRNA-Studio/getting-started/installation/#workstation-lan-mode) from a browser on the same trusted network.
+
+### Do I need a web browser to use Studio?
+
+No. The [installed app](/scRNA-Studio/getting-started/installation/#how-studio-opens) opens in its own desktop window on Windows, macOS and Linux. Use **File → Start web app** if you want a separate browser session. An address starting with `127.0.0.1` points to your own computer. You only need to turn on network sharing to connect from another computer.
+
+### Can I close the desktop window while using Studio on my laptop?
+
+Yes. **File → Start web app** opens an independent browser session on the workstation. Save your project before switching and [enable LAN access](/scRNA-Studio/getting-started/installation/#workstation-lan-mode) before reopening it. Use **Quit** in the browser tab when you finish. Closing a browser tab alone can leave the server running.
+
 ### Does scRNA Studio work without 96/384-well plates?
 **Yes.** Plate coordinates are completely optional. Single-sample and multi-sample droplet datasets (10x Chromium, `.h5`, CSV/TSV, Seurat `.rds`) automatically use the **Sample & Batch Metadata** manager and sample-sheet CSV templates while keeping all QC, filtering, clustering, integration, plotting, and R Code features identical.
 
@@ -34,5 +52,5 @@ scRNA Studio is pinned to **`R 4.6.2`**, **`Seurat 6.0.1`**, **`presto 1.1.0`**,
 
 - **scRNA Studio license:** **MIT License** — see [`LICENSE`](https://github.com/rustlluk/scRNA-Studio/blob/main/LICENSE) and [`THIRD_PARTY_LICENSES.md`](https://github.com/rustlluk/scRNA-Studio/blob/main/THIRD_PARTY_LICENSES.md).
 - **Bundled PBMC 3k demo dataset (`demo/pbmc3k/`):** 10x Genomics *3k PBMCs from a Healthy Donor* (2016), licensed under **CC BY 4.0** (Creative Commons Attribution 4.0 International).
-- **Bundled runtime & dependencies:** Pinned R `4.6.2` (`GPL-2 | GPL-3`), CRAN/Bioconductor packages recorded in `renv.lock`, and Ollama (`MIT`) for optional local AI help.
+- **Bundled runtime & dependencies:** Pinned R `4.6.2` (`GPL-2 | GPL-3`), CRAN/Bioconductor packages recorded in `renv.lock`, Electron for the desktop window, and Ollama (`MIT`) for optional local AI help.
 - **Website template:** Built with [Astro](https://astro.build/) & [Starlight](https://starlight.astro.build/) (`MIT`).

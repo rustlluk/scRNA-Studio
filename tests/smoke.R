@@ -213,6 +213,13 @@ source("ui/r-code-scripts.R")
 source("ui/r-code-worker.R")
 source("ui/r-code.R")
 source("ui/path-picker.R")
+local({
+    unavailable <- function() stop("Drive enumeration unavailable")
+    stopifnot(identical(studio_file_roots(FALSE, unavailable), c(Workspace = getwd())),
+              identical(studio_file_roots(TRUE, unavailable), c(Home = path.expand("~"))),
+              identical(studio_file_roots(TRUE, function() c(Data = tempdir(), Duplicate = tempdir())),
+                        c(Home = path.expand("~"), Data = tempdir())))
+})
 source("ui/plate-editor.R")
 source("ui/import.R")
 source("ui/local-help.R")
@@ -972,6 +979,14 @@ stopifnot(identical(studio_resolve_network_settings(c("--desktop"), config = NUL
           is.null(studio_resolve_network_settings(c("--desktop"), config = NULL)$port))
 studio_write_network_config(TRUE, 4545L)
 cfg_read <- studio_read_network_config()
+window_settings <- studio_resolve_network_settings("--window", config = cfg_read,
+                                                    env_host = "0.0.0.0", env_port = "5050")
+stopifnot(identical(window_settings, list(desktop = TRUE, lan = FALSE, host = "127.0.0.1", port = NULL)))
+withr::with_options(list(scrna.window = TRUE), {
+    html <- as.character(studio_network_modal_ui(studio_current_network_status()))
+    stopifnot(grepl("start_web", html, fixed = TRUE), !grepl("apply_network_mode", html, fixed = TRUE),
+              identical(studio_read_network_config(), cfg_read))
+})
 stopifnot(isTRUE(cfg_read$lan), identical(cfg_read$port, 4545L),
           identical(studio_resolve_network_settings(c("--desktop"), config = cfg_read)$host, "0.0.0.0"),
           identical(studio_resolve_network_settings(c("--desktop"), config = cfg_read)$port, 4545L),

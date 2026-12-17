@@ -12,6 +12,18 @@ try {
     $env:SCRNA_STUDIO_VERIFY_CUDA_DIR = (Resolve-Path 'dist').Path
     & "$target/launch.cmd" --smoke (Resolve-Path 'packaging/smoke.R').Path
     if ($LASTEXITCODE -ne 0) { throw "Installed runtime smoke test failed with exit code $LASTEXITCODE" }
+    if ($env:STUDIO_TEST_DESKTOP -eq '1') {
+        $programs = [Environment]::GetFolderPath('Programs')
+        $shell = New-Object -ComObject WScript.Shell
+        $shortcut = $shell.CreateShortcut((Join-Path $programs 'scRNA Studio.lnk'))
+        $env:STUDIO_ELECTRON = Join-Path $target 'electron\electron.exe'
+        $env:STUDIO_DESKTOP = Join-Path $target 'app\desktop'
+        if ($shortcut.TargetPath -ne $env:STUDIO_ELECTRON -or $shortcut.Arguments.Trim('"') -ne $env:STUDIO_DESKTOP) {
+            throw 'The Start menu shortcut must launch the installed desktop window.'
+        }
+        & node tests/browser/desktop.cjs
+        if ($LASTEXITCODE -ne 0) { throw "Desktop window test failed with exit code $LASTEXITCODE" }
+    }
 } finally {
     Remove-Item -Recurse -Force $target -ErrorAction SilentlyContinue
 }

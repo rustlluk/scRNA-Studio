@@ -65,6 +65,15 @@ studio_open_startup_splash <- function(port) {
 }
 
 args <- commandArgs(trailingOnly = TRUE)
+# Installed browser launchers may also receive --window alongside --lan.
+if ("--desktop" %in% args) args <- setdiff(args, "--window")
+if ("--window" %in% args) {
+    key <- Sys.getenv("SCRNA_STUDIO_WINDOW_KEY")
+    if (!grepl("^[0-9a-f]{64}$", key)) stop("Launch the window from scRNA Studio.")
+    options(scrna.window = TRUE, shiny.sharedSecret = key)
+    Sys.unsetenv("SCRNA_STUDIO_WINDOW_KEY")
+    rm(key)
+}
 settings <- studio_resolve_network_settings(args)
 desktop <- settings$desktop
 host <- settings$host
@@ -90,19 +99,29 @@ repeat {
         cat("Note: Anyone on your local network (as permitted by your firewall) can access this session while it is running.\n")
     }
 
-    launch_now <- desktop && first_launch
+    launch_now <- desktop && first_launch && !studio_window()
     first_launch <- FALSE
     splash_opened <- if (launch_now) studio_open_startup_splash(active_port) else FALSE
+
+    # Shiny calls this function only after the listener has successfully bound.
+    launcher <- if (studio_window()) function(url) {
+        cat("STUDIO_READY ", url, "\n", sep = "")
+        flush(stdout())
+    } else launch_now && !splash_opened
 
     res <- NULL
     for (attempt in 1:3) {
         err <- NULL
         res <- tryCatch(
-            shiny::runApp(".", host = host, port = active_port, launch.browser = launch_now && !splash_opened),
+            shiny::runApp(".", host = host, port = active_port, launch.browser = launcher),
             error = function(e) { err <<- e; NULL }
         )
         if (is.null(err)) break
         if (attempt < 3L) {
+            if (studio_window()) {
+                active_port <- httpuv::randomPort()
+                Sys.setenv(SCRNA_STUDIO_ACTIVE_PORT = as.character(active_port))
+            }
             Sys.sleep(0.35)
         } else if (!is.null(port)) {
             warning(sprintf("Could not bind port %d (%s); falling back to an available port on %s.",
@@ -115,7 +134,7 @@ repeat {
         }
     }
 
-    if (is.list(res) && isTRUE(res$restart)) {
+    if (!studio_window() && is.list(res) && isTRUE(res$restart)) {
         host <- if (isTRUE(res$lan)) "0.0.0.0" else "127.0.0.1"
         port <- if (!is.null(res$port)) as.integer(res$port) else if (isTRUE(res$lan)) 3838L else NULL
         Sys.sleep(0.25)
